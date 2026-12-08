@@ -1,3 +1,4 @@
+# Datasets & raw images (store on Google Drive instead)
 data/
 *.npy
 *.npz
@@ -9,11 +10,15 @@ data/
 *.png
 !results/*.png
 !report/*.png
+
+# Model checkpoints (store on Google Drive; log SHA-256 in results/checkpoints.csv)
 checkpoints/
 *.pt
 *.pth
 *.ckpt
 *.onnx
+
+# Python & OS clutter
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
