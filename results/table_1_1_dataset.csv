@@ -1,0 +1,11 @@
+Label,WordNet_ID,Class_Name,TRAIN,VAL,TEST,Total,Converted_to_RGB,Rejected_Count,Notes
+0,n01560419,bulbul,1170,130,50,1350,0,0,Non-RGB: None | Rejected: None
+1,n01985128,crayfish,1170,130,50,1350,5,0,Non-RGB: L:5 | Rejected: None
+2,n02088238,basset,1170,130,50,1350,15,0,Non-RGB: L:15 | Rejected: None
+3,n02088364,beagle,1170,130,50,1350,10,0,Non-RGB: L:10 | Rejected: None
+4,n02486261,patas,1170,130,50,1350,3,0,Non-RGB: L:3 | Rejected: None
+5,n02840245,binder,1170,130,50,1350,9,0,Non-RGB: L:9 | Rejected: None
+6,n03379051,football helmet,1170,130,50,1350,27,0,Non-RGB: L:27 | Rejected: None
+7,n03657121,lens cap,1170,130,50,1350,97,0,Non-RGB: L:97 | Rejected: None
+8,n04486054,triumphal arch,1170,130,50,1350,23,0,Non-RGB: L:23 | Rejected: None
+9,n12620546,hip,1170,130,50,1350,1,0,Non-RGB: L:1 | Rejected: None
