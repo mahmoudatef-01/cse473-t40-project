@@ -1,1 +1,7 @@
 checkpoint_filename,model_name,milestone,cloud_link,sha256_hash,member,commit_hash
+vae_run1_baseline_best.pt,"ConvVAE (d_z=64, beta=1.0, warmup=True)",Milestone 1,GoogleDrive/CSE473_T40/checkpoints/vae_run1_baseline_best.pt,abe92a70e97a124df83515bd0b1506f887a929c8f51ab797342985027b803593,Mahmoud Atef Mohamed,812ba00
+vae_run2_z32_best.pt,"ConvVAE (d_z=32, beta=1.0, warmup=True)",Milestone 1,GoogleDrive/CSE473_T40/checkpoints/vae_run2_z32_best.pt,3156ef6fca92f25c0cea6730fb0304c7ae0012513d39764ed65a263de296acb0,Mahmoud Atef Mohamed,812ba00
+vae_run3_z128_best.pt,"ConvVAE (d_z=128, beta=1.0, warmup=True)",Milestone 1,GoogleDrive/CSE473_T40/checkpoints/vae_run3_z128_best.pt,718d19a62dcc7d22f43700dfc30383223766eb0559b26a63a69c4a3f823e926f,Mahmoud Atef Mohamed,812ba00
+vae_run4_beta01_best.pt,"ConvVAE (d_z=64, beta=0.1, warmup=True)",Milestone 1,GoogleDrive/CSE473_T40/checkpoints/vae_run4_beta01_best.pt,635dfa8c344c3ba2e945a05749b1da3463e40e65fa729dc6d023de15e490233e,Mahmoud Atef Mohamed,812ba00
+vae_run5_beta40_best.pt,"ConvVAE (d_z=64, beta=4.0, warmup=True)",Milestone 1,GoogleDrive/CSE473_T40/checkpoints/vae_run5_beta40_best.pt,8aa734e869f976ac123575ad34a4109997fb370c91353d1572a52fbad412ab07,Mahmoud Atef Mohamed,812ba00
+vae_run6_nowarmup_best.pt,"ConvVAE (d_z=64, beta=4.0, warmup=False)",Milestone 1,GoogleDrive/CSE473_T40/checkpoints/vae_run6_nowarmup_best.pt,178e11c7560cff83ef81f147f0e3d0da98754a8b35080f3037e3992d80ff0bd6,Mahmoud Atef Mohamed,812ba00

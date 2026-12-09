@@ -1,0 +1,32 @@
+{
+  "run_id": "vae_run6_nowarmup",
+  "member": "Mahmoud Atef Mohamed",
+  "commit_hash": "812ba00",
+  "timestamp_utc": "2026-12-09T09:35:03.339443+00:00",
+  "seed": 42,
+  "gpu": "Tesla T4",
+  "training_time_seconds": 89.24,
+  "peak_gpu_memory_mb": 204.4,
+  "config": {
+    "run_id": "vae_run6_nowarmup",
+    "latent_dim": 64,
+    "beta_max": 4.0,
+    "warmup_epochs": 0,
+    "loss_type": "mse",
+    "epochs": 30,
+    "batch_size": 128,
+    "lr": 0.001,
+    "optimizer": "Adam"
+  },
+  "metrics": {
+    "best_epoch": 27,
+    "val_elbo": 381.7038,
+    "val_recon_mse": 0.02288,
+    "val_kl": 25.1514,
+    "test_elbo": 390.0122,
+    "test_recon_mse": 0.02362,
+    "test_kl": 24.9426,
+    "active_units": 64,
+    "latent_dim": 64
+  }
+}
