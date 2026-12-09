@@ -1,0 +1,32 @@
+{
+  "run_id": "cls_frozen_10pct",
+  "member": "Mahmoud Atef Mohamed",
+  "commit_hash": "fad63bb",
+  "timestamp_utc": "2026-12-09T10:16:53.879670+00:00",
+  "seed": 42,
+  "gpu": "Tesla T4",
+  "training_time_seconds": 4.53,
+  "peak_gpu_memory_mb": 60.02,
+  "config": {
+    "run_id": "cls_frozen_10pct",
+    "regime": "frozen",
+    "label_pct": 10,
+    "lr_enc": 0.0,
+    "lr_head": 0.001,
+    "latent_dim": 128,
+    "pretrained_vae": "vae_run3_z128_best.pt",
+    "epochs": 30,
+    "batch_size": 128,
+    "optimizer": "AdamW"
+  },
+  "metrics": {
+    "best_epoch": 23,
+    "n_train_samples": 1170,
+    "val_top1": 32.08,
+    "val_top5": 75.46,
+    "val_macro_f1": 0.3112,
+    "test_top1": 31.8,
+    "test_top5": 78.2,
+    "test_macro_f1": 0.3088
+  }
+}

@@ -1,0 +1,7 @@
+Run_ID,Model_Regime,Label_Budget,Val_Top1_Pct,Test_Top1_Pct,Test_Top5_Pct,Test_Macro_F1,Train_Time_Seconds
+cls_frozen_100pct,Frozen VAE + Probe,"100% (11,700)",44.38,44.60,90.80,0.4430,21.2
+cls_finetune_100pct,Fine-Tuned VAE Encoder,"100% (11,700)",61.54,60.00,95.40,0.5970,38.2
+cls_scratch_100pct,Supervised Baseline (Random Init),"100% (11,700)",64.00,59.80,95.00,0.5958,38.8
+cls_frozen_10pct,Frozen VAE + Probe,"10% (1,170)",32.08,31.80,78.20,0.3088,4.5
+cls_finetune_10pct,Fine-Tuned VAE Encoder,"10% (1,170)",39.00,41.20,83.00,0.4020,5.8
+cls_scratch_10pct,Supervised Baseline (Random Init),"10% (1,170)",39.15,41.80,84.20,0.4180,6.3

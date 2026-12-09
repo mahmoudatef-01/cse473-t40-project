@@ -52,3 +52,17 @@
 
 \* \*\*Prediction:\*\* \[Commit before running]
 
+\## Phase 3 Pre-Experiment Predictions (Downstream Classifiers \& 10% Label Efficiency)
+
+\* \*\*Logged By:\*\* Mahmoud Atef Mohamed (`@mahmoudatef-01`)
+
+\* \*\*Pretrained Backbone:\*\* `vae\_run3\_z128\_best.pt` ($d\_z = 128$, $\\beta\_{\\max} = 1.0$, 128/128 active units)
+
+\* \*\*Predictions:\*\*
+
+&#x20; 1. \*\*100% Label Budget (11,700 images):\*\* End-to-end fine-tuning (`cls\_finetune\_100pct`) will achieve the highest Test Top-1 accuracy and Macro-F1 by adapting low-level convolutional filters to discriminative object features, outperforming the supervised baseline from scratch (`cls\_scratch\_100pct`) and the frozen linear/MLP probe (`cls\_frozen\_100pct`).
+
+&#x20; 2. \*\*10% Label Efficiency (1,170 images):\*\* Both pretrained regimes (`cls\_finetune\_10pct` and `cls\_frozen\_10pct`) will substantially outperform `cls\_scratch\_10pct`, because training a 4-layer CNN from random initialization on only 117 images per class will overfit quickly, whereas the VAE encoder already captures reusable edge, color, and shape representations from unlabeled images.
+
+&#x20; 3. \*\*Class Confusion:\*\* Fine-grained canine breeds (`basset` vs. `beagle`) and visually complex outdoor categories (`patas`, `bulbul`) will show the highest off-diagonal confusion in Figure 6, whereas structurally distinct classes (`triumphal arch`, `football helmet`) will achieve the highest per-class recall.
+
