@@ -1,0 +1,310 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{amsmath, amssymb}
+\usepackage{float}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+
+\definecolor{asublue}{RGB}{0, 51, 102}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=asublue,
+    urlcolor=asublue,
+    citecolor=asublue
+}
+
+\begin{document}
+
+% ==============================================================================
+% OFFICIAL UNIVERSITY & FACULTY HEADER + TITLE BLOCK
+% ==============================================================================
+\begin{titlepage}
+    \centering
+    \vspace*{0.2cm}
+
+    \IfFileExists{asu_logo.png}{
+        \includegraphics[height=2.5cm]{asu_logo.png}
+    }{
+        \fbox{\parbox[c][2.2cm][c]{3.2cm}{\centering\scriptsize Upload\\ \texttt{asu\_logo.png}}}
+    }
+
+    \vspace{0.35cm}
+    {\Large \textbf{Ain Shams University}}\\[4pt]
+    {\large \textbf{Faculty of Engineering}}\\[4pt]
+    {\normalsize \textbf{Department of Mechatronics Engineering}}\\[3pt]
+    {\small Credit-Hour Engineering Programs (2018 Bylaw)}
+
+    \vspace{0.5cm}
+    \rule{\textwidth}{1.5pt}
+    \vspace{0.65cm}
+
+    {\large \textsc{CSE473: Computational Intelligence --- Fall 2026}}\\[0.35cm]
+    {\LARGE \textbf{Milestone 1 Technical Report}}\\[0.3cm]
+    {\Large \textbf{Learning ImageNet Representations with Convolutional Variational Autoencoders (Team T40)}}
+
+    \vspace{0.65cm}
+    \rule{\textwidth}{0.8pt}
+    \vspace{0.85cm}
+
+    \textbf{\large Author \& Team T40 Information}\\[0.35cm]
+    \begin{tabular}{@{}lll@{}}
+        \toprule
+        \textbf{Full Name} & \textbf{Student ID} & \textbf{GitHub Handle} \\
+        \midrule
+        Mahmoud Atef Mohamed Mahmoud & \texttt{2001313} & \texttt{@mahmoudatef-01} \\
+        \bottomrule
+    \end{tabular}
+
+    \vspace{0.9cm}
+
+    \begin{tabular}{@{}ll@{}}
+        \textbf{Private GitHub Repository:} & \url{https://github.com/mahmoudatef-01/cse473-t40-project} \\
+        \textbf{Release Tag:} & \texttt{m1-final} \\
+        \textbf{Primary Random Seed:} & \texttt{42} \\
+        \textbf{Submission Date:} & December 2026 \\
+    \end{tabular}
+
+    \vfill
+    {\small \textit{Submitted in partial fulfillment of the requirements for CSE473: Computational Intelligence, Faculty of Engineering, Ain Shams University.}}
+\end{titlepage}
+
+% ==============================================================================
+% EXECUTIVE SUMMARY
+% ==============================================================================
+\begin{abstract}
+This report presents the design, reproducible implementation, and empirical evaluation of a Convolutional Variational Autoencoder (Conv-VAE) developed on Team T40's assigned 10-class subset of the ILSVRC-2012 (ImageNet-1k) benchmark resized to $64 \times 64 \times 3$ RGB resolution. First, we establish a leakage-free, deterministic dataset pipeline (\texttt{seed=42}) partitioning 13,500 images into 11,700 training, 1,300 validation, and 500 official test samples, alongside a stratified 10\% training subset (1,170 samples). Second, we evaluate six Conv-VAE configurations varying latent dimensionality $d_z$, KL regularization weight $\beta$, and linear KL warm-up scheduling, identifying $d_z = 128, \beta_{\max} = 1.0$ (\texttt{vae\_run3\_z128}) as the optimal unsupervised backbone ($0.01550$ test MSE, $128/128$ active latent units). Finally, we benchmark the learned representations on downstream 10-way classification under both 100\% and 10\% label budgets across frozen probing ($44.60\%$ and $31.80\%$ test Top-1), end-to-end fine-tuning ($60.00\%$ and $41.20\%$), and supervised training from random initialization ($59.80\%$ and $41.80\%$).
+\end{abstract}
+
+% ==============================================================================
+% SECTION 1: DATASET CONSTRUCTION & PREPROCESSING
+% ==============================================================================
+\section{Dataset Construction, Preprocessing \& Exploratory Analysis}
+
+\subsection{Assigned Classes \& Leakage-Free Split Protocol}
+Team T40 is assigned 10 distinct object categories spanning avian, aquatic, canine, primate, office, sports, optical, architectural, and botanical concepts from ILSVRC-2012. To prevent data leakage across model selection and final evaluation, the dataset is partitioned deterministically (\texttt{seed=42}) via \texttt{src/build\_dataset.py} into four immutable splits tracked in \texttt{configs/splits/}:
+\begin{itemize}[noitemsep]
+    \item \textbf{TRAIN (90\% of raw training folders, 11,700 images):} Stratified across all 10 classes (\texttt{configs/splits/train\_idx.csv}).
+    \item \textbf{VAL (10\% of raw training folders, 1,300 images):} Held out strictly for hyperparameter tuning, early stopping, and latent visualization (\texttt{configs/splits/val\_idx.csv}).
+    \item \textbf{TEST (Official ILSVRC-2012 validation images, 500 images):} 50 images per class used strictly for final reporting (\texttt{configs/splits/test\_idx.csv}).
+    \item \textbf{TRAIN-10\% (1,170 images):} A fixed-seed, class-stratified 10\% subset of \texttt{TRAIN} (\texttt{configs/splits/train\_10pct\_idx.csv}) reserved for label-efficiency experiments.
+\end{itemize}
+
+\subsection{Deterministic Preprocessing Pipeline}
+Every raw JPEG image undergoes an identical, deterministic transformation pipeline verified by unit tests in \texttt{tests/test\_dataset.py}:
+\begin{enumerate}[noitemsep]
+    \item \textbf{Color-Space Standardization:} Non-RGB images (190 single-channel grayscale \texttt{L} images across 9 classes) are explicitly converted to 3-channel \texttt{RGB}. Zero corrupted or truncated files were encountered.
+    \item \textbf{Aspect-Preserving Center Crop:} Images are center-cropped to a square of dimension $\min(W, H) \times \min(W, H)$ to eliminate aspect-ratio distortion.
+    \item \textbf{Bicubic Resizing:} Cropped squares are resized to $64 \times 64 \times 3$ (\texttt{uint8}) using Bicubic interpolation.
+    \item \textbf{Leakage-Free Normalization:} Per-channel mean $\boldsymbol{\mu}_{\text{train}}$ and standard deviation $\boldsymbol{\sigma}_{\text{train}}$ are computed exclusively on \texttt{TRAIN} (scaled to $[0, 1]$) and stored inside \texttt{t40\_dataset.npz}.
+\end{enumerate}
+
+\begin{table}[H]
+    \centering
+    \caption{\textbf{Table 1.1:} Team T40 ILSVRC-2012 dataset distribution across splits, grayscale-to-RGB conversions, and rejected images (\texttt{src/build\_dataset.py}, \texttt{seed=42}).}
+    \label{tab:dataset}
+    \small
+    \begin{tabular}{@{}cllcccccc@{}}
+        \toprule
+        \textbf{ID} & \textbf{WordNet ID} & \textbf{Class Name} & \textbf{TRAIN} & \textbf{VAL} & \textbf{TEST} & \textbf{Total} & \textbf{Non-RGB Conv.} & \textbf{Rejected} \\
+        \midrule
+        0 & \texttt{n01560419} & bulbul          & 1,170 & 130 & 50 & 1,350 & 0  & 0 \\
+        1 & \texttt{n01985128} & crayfish        & 1,170 & 130 & 50 & 1,350 & 5  & 0 \\
+        2 & \texttt{n02088238} & basset          & 1,170 & 130 & 50 & 1,350 & 15 & 0 \\
+        3 & \texttt{n02088364} & beagle          & 1,170 & 130 & 50 & 1,350 & 10 & 0 \\
+        4 & \texttt{n02486261} & patas           & 1,170 & 130 & 50 & 1,350 & 3  & 0 \\
+        5 & \texttt{n02840245} & binder          & 1,170 & 130 & 50 & 1,350 & 9  & 0 \\
+        6 & \texttt{n03379051} & football helmet & 1,170 & 130 & 50 & 1,350 & 27 & 0 \\
+        7 & \texttt{n03657121} & lens cap        & 1,170 & 130 & 50 & 1,350 & 97 & 0 \\
+        8 & \texttt{n04486054} & triumphal arch  & 1,170 & 130 & 50 & 1,350 & 23 & 0 \\
+        9 & \texttt{n12620546} & hip             & 1,170 & 130 & 50 & 1,350 & 1  & 0 \\
+        \midrule
+        \multicolumn{3}{@{}l}{\textbf{Total (All 10 Classes)}} & \textbf{11,700} & \textbf{1,300} & \textbf{500} & \textbf{13,500} & \textbf{190} & \textbf{0} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \IfFileExists{fig_1_class_samples.png}{
+        \includegraphics[width=0.82\textwidth]{fig_1_class_samples.png}
+    }{
+        \fbox{\parbox[c][6cm][c]{0.8\textwidth}{\centering Upload \texttt{results/fig\_1\_class\_samples.png} to Overleaf}}
+    }
+    \caption{\textbf{Figure 1:} Random preprocessed $64 \times 64 \times 3$ RGB training samples across all 10 classes assigned to Team T40 (5 samples per class). Fine-grained visual overlap is notable between \textit{basset} (Class 2) and \textit{beagle} (Class 3), whereas \textit{triumphal arch} (Class 8) exhibits distinct geometric structure.}
+    \label{fig:samples}
+\end{figure}
+
+% ==============================================================================
+% SECTION 2: CONVOLUTIONAL VAE METHODOLOGY
+% ==============================================================================
+\section{Convolutional VAE Architecture \& Experimental Design}
+
+\subsection{Mathematical Formulation ($\beta$-VAE Objective)}
+Given an input image $\mathbf{x} \in [0, 1]^{3 \times 64 \times 64}$, the probabilistic encoder $q_\phi(\mathbf{z}|\mathbf{x})$ maps $\mathbf{x}$ to diagonal Gaussian parameters $(\boldsymbol{\mu}_\phi(\mathbf{x}), \log \boldsymbol{\sigma}^2_\phi(\mathbf{x})) \in \mathbb{R}^{d_z} \times \mathbb{R}^{d_z}$. Latent vectors are sampled differentiably via the reparameterization trick:
+\begin{equation}
+    \mathbf{z} = \boldsymbol{\mu}_\phi(\mathbf{x}) + \boldsymbol{\sigma}_\phi(\mathbf{x}) \odot \boldsymbol{\epsilon}, \qquad \boldsymbol{\epsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{I}_{d_z}).
+\end{equation}
+The decoder $p_\theta(\mathbf{x}|\mathbf{z})$ reconstructs $\hat{\mathbf{x}}$ by minimizing the $\beta$-weighted negative Evidence Lower Bound (ELBO) with linear KL warm-up over $T_{\text{warmup}} = 10$ epochs:
+\begin{equation}
+    \mathcal{L}(\theta, \phi; \mathbf{x}, t) = \mathcal{L}_{\text{recon}}(\mathbf{x}, \hat{\mathbf{x}}) + \beta(t)\, D_{\mathrm{KL}}\!\left(q_\phi(\mathbf{z}|\mathbf{x}) \,\|\, \mathcal{N}(\mathbf{0}, \mathbf{I}_{d_z})\right), \quad \beta(t) = \beta_{\max} \min\!\left(1, \frac{t}{T_{\text{warmup}}}\right).
+\end{equation}
+
+\subsection{Encoder--Decoder Network Architecture}
+\begin{itemize}[noitemsep]
+    \item \textbf{Encoder:} Four strided convolutional blocks ($3 \rightarrow 32 \rightarrow 64 \rightarrow 128 \rightarrow 256$ channels, kernel $4\times 4$, stride $2$, padding $1$) with BatchNorm and LeakyReLU ($0.2$), reducing spatial dimensions $64 \rightarrow 32 \rightarrow 16 \rightarrow 8 \rightarrow 4$ (flattened $4096$-D feature vector), followed by parallel linear heads for $\boldsymbol{\mu}$ and clamped $\log \boldsymbol{\sigma}^2 \in [-10, 10]$.
+    \item \textbf{Decoder:} Linear projection from $\mathbb{R}^{d_z} \rightarrow \mathbb{R}^{256 \times 4 \times 4}$ followed by four transposed convolutional blocks ($256 \rightarrow 128 \rightarrow 64 \rightarrow 32 \rightarrow 3$) with BatchNorm, ReLU, and a final Sigmoid output activation.
+\end{itemize}
+
+% ==============================================================================
+% SECTION 3: VAE EXPERIMENTAL RESULTS
+% ==============================================================================
+\section{Conv-VAE Experimental Results \& Qualitative Analysis}
+
+\begin{table}[H]
+    \centering
+    \caption{\textbf{Table 1.2:} Quantitative comparison of Conv-VAE hyperparameter runs (Runs 1--6) on Team T40 validation and test splits (30 epochs, Adam $\text{lr}=10^{-3}$, \texttt{seed=42}).}
+    \label{tab:vae_runs}
+    \footnotesize
+    \begin{tabular}{@{}lccccccccc@{}}
+        \toprule
+        \textbf{Run ID} & $d_z$ & $\beta_{\max}$ & \textbf{Warm-up} & \textbf{Loss} & \textbf{Val Recon} & \textbf{Val KL} & \textbf{Test Recon} & \textbf{Active Units} & \textbf{Time (s)} \\
+        \midrule
+        \texttt{vae\_run1\_baseline} & 64  & 1.0 & Yes & MSE & 0.01696 & 67.44  & 0.01761 & 64/64   & 83.6 \\
+        \texttt{vae\_run2\_z32}      & 32  & 1.0 & Yes & MSE & 0.02142 & 48.20  & 0.02217 & 32/32   & 88.0 \\
+        \texttt{vae\_run3\_z128}     & 128 & 1.0 & Yes & MSE & \textbf{0.01491} & 77.63  & \textbf{0.01550} & \textbf{128/128} & 90.3 \\
+        \texttt{vae\_run4\_beta01}   & 64  & 0.1 & Yes & MSE & 0.01633 & 154.37 & 0.01694 & 64/64   & 88.9 \\
+        \texttt{vae\_run5\_beta40}   & 64  & 4.0 & Yes & MSE & 0.02232 & 26.66  & 0.02308 & 63/64   & 88.8 \\
+        \texttt{vae\_run6\_nowarmup} & 64  & 4.0 & No  & MSE & 0.02288 & 25.15  & 0.02362 & 64/64   & 89.2 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \IfFileExists{fig_2_vae_curves.png}{
+        \includegraphics[width=0.92\textwidth]{fig_2_vae_curves.png}
+    }{
+        \fbox{\parbox[c][4.2cm][c]{0.85\textwidth}{\centering Upload \texttt{results/fig\_2\_vae\_curves.png}}}
+    }
+    \caption{\textbf{Figure 2:} Validation convergence curves (Total Negative ELBO, Per-Pixel Reconstruction MSE, and KL Divergence) across Runs 1--6.}
+    \label{fig:vae_curves}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \IfFileExists{fig_3_vae_reconstructions.png}{
+            \includegraphics[width=\textwidth]{fig_3_vae_reconstructions.png}
+        }{
+            \fbox{\parbox[c][3.8cm][c]{0.95\textwidth}{\centering Upload \texttt{fig\_3\_vae\_reconstructions.png}}}
+        }
+        \caption{Test set originals vs. reconstructions}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \IfFileExists{fig_4_latent_tsne.png}{
+            \includegraphics[width=\textwidth]{fig_4_latent_tsne.png}
+        }{
+            \fbox{\parbox[c][3.8cm][c]{0.95\textwidth}{\centering Upload \texttt{fig\_4\_latent\_tsne.png}}}
+        }
+        \caption{2D t-SNE projection of latent means $\boldsymbol{\mu}(\mathbf{x})$}
+    \end{subfigure}
+    \caption{\textbf{Figure 3 \& Figure 4:} Qualitative reconstruction fidelity and latent manifold clustering across Team T40's 10 classes.}
+    \label{fig:vae_qual}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \IfFileExists{fig_5_latent_interpolations.png}{
+        \includegraphics[width=0.85\textwidth]{fig_5_latent_interpolations.png}
+    }{
+        \fbox{\parbox[c][3.5cm][c]{0.85\textwidth}{\centering Upload \texttt{results/fig\_5\_latent\_interpolations.png}}}
+    }
+    \caption{\textbf{Figure 5:} Linear latent space interpolations between held-out test images (top) and unconditional prior samples $\mathbf{z} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$ (bottom).}
+    \label{fig:vae_interp}
+\end{figure}
+
+\noindent \textbf{Key Findings (VAE Ablation):} Increasing latent capacity from $d_z = 32 \rightarrow 64 \rightarrow 128$ reduced test reconstruction MSE from $0.02217 \rightarrow 0.01761 \rightarrow 0.01550$ while maintaining $100\%$ active latent units ($128/128$), making \texttt{vae\_run3\_z128} the strongest encoder backbone for downstream tasks. Reducing $\beta_{\max}$ to $0.1$ (\texttt{vae\_run4\_beta01}) lowered test MSE to $0.01694$ at the expense of higher KL divergence ($154.37$ nats), whereas increasing $\beta_{\max}$ to $4.0$ (\texttt{vae\_run5\_beta40}, \texttt{vae\_run6\_nowarmup}) compressed KL to $\approx 25.15$--$26.66$ nats with smoother reconstructions ($\approx 0.0231$--$0.0236$ MSE) and minor unit deactivation ($63/64$) in Run 5.
+
+% ==============================================================================
+% SECTION 4: DOWNSTREAM CLASSIFICATION & 10% LABEL EFFICIENCY
+% ==============================================================================
+\section{Downstream Classification \& 10\% Label Efficiency Study}
+
+Using the best pretrained Conv-VAE encoder (\texttt{vae\_run3\_z128\_best.pt}, $d_z = 128$), we evaluate three classification regimes under both \textbf{100\% labels} (11,700 images) and the fixed \textbf{10\% stratified subset} (1,170 images, \texttt{configs/splits/train\_10pct\_idx.csv}):
+\begin{enumerate}[noitemsep]
+    \item \textbf{Frozen VAE Encoder + Classifier Head:} Encoder weights $\phi$ and BatchNorm statistics remain frozen; only the MLP classification head is trained on $\boldsymbol{\mu}_\phi(\mathbf{x})$.
+    \item \textbf{End-to-End Fine-Tuned VAE Encoder:} Pretrained encoder initialized from \texttt{vae\_run3\_z128\_best.pt} and fine-tuned jointly with the classifier head (AdamW, $\text{lr}_{\text{enc}}=3\times 10^{-4}$, $\text{lr}_{\text{head}}=10^{-3}$, cosine schedule).
+    \item \textbf{Supervised Baseline (Random Initialization):} Identical encoder architecture and classifier head trained purely with cross-entropy from random weights ($\text{lr}=10^{-3}$).
+\end{enumerate}
+
+\begin{table}[H]
+    \centering
+    \caption{\textbf{Table 1.3:} Downstream 10-class classification performance across 100\% and 10\% training label budgets (30 epochs, AdamW, \texttt{seed=42}).}
+    \label{tab:classifiers}
+    \small
+    \begin{tabular}{@{}lcccccc@{}}
+        \toprule
+        \textbf{Model Regime} & \textbf{Label Budget} & \textbf{Val Top-1 (\%)} & \textbf{Test Top-1 (\%)} & \textbf{Test Top-5 (\%)} & \textbf{Test Macro-F1} & \textbf{Train Time (s)} \\
+        \midrule
+        Frozen VAE + Probe        & 100\% (11,700) & 44.38 & 44.60 & 90.80 & 0.4430 & 21.2 \\
+        Fine-Tuned VAE Encoder    & 100\% (11,700) & 61.54 & \textbf{60.00} & \textbf{95.40} & \textbf{0.5970} & 38.2 \\
+        Supervised Baseline       & 100\% (11,700) & \textbf{64.00} & 59.80 & 95.00 & 0.5958 & 38.8 \\
+        \midrule
+        Frozen VAE + Probe        & 10\% (1,170)   & 32.08 & 31.80 & 78.20 & 0.3088 & 4.5 \\
+        Fine-Tuned VAE Encoder    & 10\% (1,170)   & 39.00 & 41.20 & 83.00 & 0.4020 & 5.8 \\
+        Supervised Baseline       & 10\% (1,170)   & \textbf{39.15} & \textbf{41.80} & \textbf{84.20} & \textbf{0.4180} & 6.3 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \IfFileExists{fig_6_classifier_eval.png}{
+        \includegraphics[width=0.92\textwidth]{fig_6_classifier_eval.png}
+    }{
+        \fbox{\parbox[c][4.2cm][c]{0.85\textwidth}{\centering Upload \texttt{results/fig\_6\_classifier\_eval.png}}}
+    }
+    \caption{\textbf{Figure 6:} Left: Test Top-1 accuracy comparison across 100\% vs. 10\% label budgets. Right: Normalized $10 \times 10$ test confusion matrix for the top validation-selected classifier (\texttt{cls\_scratch\_100pct}).}
+    \label{fig:cls_eval}
+\end{figure}
+
+\noindent \textbf{Error \& Label-Efficiency Analysis:} Under the 100\% label budget, end-to-end fine-tuning of the pretrained Conv-VAE encoder (\texttt{cls\_finetune\_100pct}) achieved the highest overall test accuracy ($60.00\%$ Top-1, $95.40\%$ Top-5, $0.5970$ Macro-F1), slightly outperforming the supervised baseline from random initialization ($59.80\%$ Top-1) while exhibiting less validation-to-test overfitting ($61.54\%$ Val vs. $60.00\%$ Test, compared to $64.00\%$ Val vs. $59.80\%$ Test for random initialization). Meanwhile, the frozen 128-D unsupervised bottleneck (\texttt{cls\_frozen\_100pct} and \texttt{cls\_frozen\_10pct}) achieved $44.60\%$ and $31.80\%$ Test Top-1 ($>3\times$ random chance) in only $21.2$\,s and $4.5$\,s, confirming that unsupervised reconstruction encodes substantial semantic structure. Under the 10\% label regime ($117$ samples/class), fine-tuning ($41.20\%$) and training from scratch ($41.80\%$) performed nearly identically, reflecting that pixel-wise MSE pretraining prioritizes global color and background fidelity over fine-grained discriminative edges. As shown in Figure 6, primary off-diagonal errors occur between visually similar hound breeds (\textit{basset} vs. \textit{beagle}) and natural-habitat classes (\textit{bulbul}, \textit{patas}), whereas structurally distinct objects (\textit{triumphal arch}, \textit{football helmet}) achieve the strongest diagonal recall.
+
+% ==============================================================================
+% SECTION 5: REPRODUCIBILITY & AUTHOR CONTRIBUTION
+% ==============================================================================
+\section{Reproducibility, Limitations \& Contribution Summary}
+
+\subsection{Reproducibility & Artifact Verification}
+All code, split indices (\texttt{configs/splits/*.csv}), per-run JSON logs (\texttt{results/runs/*.json}), and model SHA-256 checksums (\texttt{results/checkpoints.csv}) are version-controlled under tag \texttt{m1-final} in our private GitHub repository. Dataset arrays (\texttt{t40\_dataset.npz}) and model checkpoints (\texttt{.pt}) are hosted on Google Drive and verified via SHA-256 digests.
+
+\subsection{Limitations \& Next Steps for Milestone 2}
+At $64 \times 64$ resolution, pixel-wise MSE reconstruction losses produce smooth textures that blur high-frequency details (such as bird plumage and dog fur) and limit linear separability in the frozen latent space. In Milestone 2, we will address these limitations by introducing perceptual and adversarial objectives via a \textbf{VAE-GAN} hybrid architecture, comparing optimizer dynamics, and evaluating synthetic data augmentation.
+
+\begin{table}[H]
+    \centering
+    \caption{\textbf{Table 1.4:} Team T40 Milestone 1 author and verified Git commit contributions.}
+    \small
+    \begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{6.5cm}@{}}
+        \toprule
+        \textbf{Author Name} & \textbf{Student ID / Handle} & \textbf{Milestone 1 Scope Completed} \\
+        \midrule
+        Mahmoud Atef Mohamed Mahmoud & \texttt{2001313} (\texttt{@mahmoudatef-01}) & Repository setup, dataset pipeline, 6 Conv-VAE runs, 6 classifiers, tests \& report \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\end{document}
