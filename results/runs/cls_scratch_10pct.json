@@ -1,0 +1,32 @@
+{
+  "run_id": "cls_scratch_10pct",
+  "member": "Mahmoud Atef Mohamed",
+  "commit_hash": "fad63bb",
+  "timestamp_utc": "2026-12-09T10:17:07.523626+00:00",
+  "seed": 42,
+  "gpu": "Tesla T4",
+  "training_time_seconds": 6.3,
+  "peak_gpu_memory_mb": 105.09,
+  "config": {
+    "run_id": "cls_scratch_10pct",
+    "regime": "scratch",
+    "label_pct": 10,
+    "lr_enc": 0.001,
+    "lr_head": 0.001,
+    "latent_dim": 128,
+    "pretrained_vae": "vae_run3_z128_best.pt",
+    "epochs": 30,
+    "batch_size": 128,
+    "optimizer": "AdamW"
+  },
+  "metrics": {
+    "best_epoch": 18,
+    "n_train_samples": 1170,
+    "val_top1": 39.15,
+    "val_top5": 83.85,
+    "val_macro_f1": 0.39,
+    "test_top1": 41.8,
+    "test_top5": 84.2,
+    "test_macro_f1": 0.418
+  }
+}

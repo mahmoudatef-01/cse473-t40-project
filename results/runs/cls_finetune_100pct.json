@@ -1,0 +1,32 @@
+{
+  "run_id": "cls_finetune_100pct",
+  "member": "Mahmoud Atef Mohamed",
+  "commit_hash": "fad63bb",
+  "timestamp_utc": "2026-12-09T10:16:08.071654+00:00",
+  "seed": 42,
+  "gpu": "Tesla T4",
+  "training_time_seconds": 38.16,
+  "peak_gpu_memory_mb": 105.09,
+  "config": {
+    "run_id": "cls_finetune_100pct",
+    "regime": "finetune",
+    "label_pct": 100,
+    "lr_enc": 0.0003,
+    "lr_head": 0.001,
+    "latent_dim": 128,
+    "pretrained_vae": "vae_run3_z128_best.pt",
+    "epochs": 30,
+    "batch_size": 128,
+    "optimizer": "AdamW"
+  },
+  "metrics": {
+    "best_epoch": 28,
+    "n_train_samples": 11700,
+    "val_top1": 61.54,
+    "val_top5": 94.31,
+    "val_macro_f1": 0.6158,
+    "test_top1": 60.0,
+    "test_top5": 95.4,
+    "test_macro_f1": 0.597
+  }
+}
