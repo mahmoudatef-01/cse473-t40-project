@@ -1,0 +1,7 @@
+Run_ID,Latent_Dim,Beta_Max,Warmup,Loss,Val_Recon_MSE,Val_KL,Test_Recon_MSE,Active_Units,Time_Seconds
+vae_run1_baseline,64,1.0,Yes,MSE,0.01696,67.44,0.01761,64/64,83.6
+vae_run2_z32,32,1.0,Yes,MSE,0.02142,48.20,0.02217,32/32,88.0
+vae_run3_z128,128,1.0,Yes,MSE,0.01491,77.63,0.01550,128/128,90.3
+vae_run4_beta01,64,0.1,Yes,MSE,0.01633,154.37,0.01694,64/64,88.9
+vae_run5_beta40,64,4.0,Yes,MSE,0.02232,26.66,0.02308,63/64,88.8
+vae_run6_nowarmup,64,4.0,No,MSE,0.02288,25.15,0.02362,64/64,89.2
