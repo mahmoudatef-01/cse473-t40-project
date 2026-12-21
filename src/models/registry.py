@@ -13,6 +13,10 @@ _REGISTRY = {
     "m1_classifier": ("src.models.m1_classifiers", "build"),
     "linear_probe": ("src.models.linear_probe", "build"),
     "pretrained_r18": ("src.models.pretrained_ref", "build"),
+    # advanced classifiers, random init; kwargs = architecture settings + TRAIN mean/std (see configs/m2/classifiers.yaml)
+    "resnet18_64": ("src.models.resnet64", "build"),
+    "mobilenetv2_64": ("src.models.mobilenetv2_64", "build"),
+    "vit_small_64": ("src.models.vit64", "build"),
 }
 
 

@@ -81,7 +81,8 @@ def evaluate_model(model, x, y, device, batch_size=500, amp=False, n_classes=10)
 def build_optimizer(opt_spec: dict, groups: list):
     """opt_spec: {"name": sgd|rmsprop|adam|adamw|nadam, "lr": base_lr, ...extra kwargs}.
 
-    groups: [{"params": [...], "lr_scale": s}, ...]; the group lr is base_lr * s. Everything not
+    groups: [{"params": [...], "lr_scale": s, "no_decay": bool}, ...]; the group lr is base_lr * s and a
+    no_decay group gets weight_decay=0 whatever the optimiser setting. Everything not
     given falls back to the PyTorch library default (name them in the report). SGD is always
     Nesterov, momentum 0.9 unless overridden.
     """
@@ -90,7 +91,12 @@ def build_optimizer(opt_spec: dict, groups: list):
     kw = {k: v for k, v in opt_spec.items() if k not in ("name", "lr")}
     if "betas" in kw:
         kw["betas"] = tuple(kw["betas"])
-    pg = [{"params": g["params"], "lr": lr * g.get("lr_scale", 1.0)} for g in groups]
+    pg = []
+    for g in groups:
+        d = {"params": g["params"], "lr": lr * g.get("lr_scale", 1.0)}
+        if g.get("no_decay"):  # norms/biases/pos_embed/cls_token: no weight decay (same mask in every study)
+            d["weight_decay"] = 0.0
+        pg.append(d)
     if name == "sgd":
         kw.setdefault("momentum", 0.9)
         return torch.optim.SGD(pg, lr=lr, nesterov=True, **kw)
