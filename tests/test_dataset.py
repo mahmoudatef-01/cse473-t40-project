@@ -51,19 +51,18 @@ def test_dataset_builder_determinism_and_splits():
         build_dataset(train_dir, val_dir, val_csv, npz_1, os.path.join(tmp, "s1"), os.path.join(tmp, "r1"), seed=42)
         build_dataset(train_dir, val_dir, val_csv, npz_2, os.path.join(tmp, "s2"), os.path.join(tmp, "r2"), seed=42)
 
-        d1 = np.load(npz_1)
-        d2 = np.load(npz_2)
+        # Context managers close the .npz handles, otherwise Windows cannot delete the temp dir.
+        with np.load(npz_1) as d1, np.load(npz_2) as d2:
+            # 1. Exact determinism across runs
+            for key in ["X_train", "y_train", "X_val", "y_val", "X_test", "y_test", "train_10pct_idx", "train_mean", "train_std"]:
+                assert np.array_equal(d1[key], d2[key]), f"Mismatch on {key} across identical runs"
 
-        # 1. Exact determinism across runs
-        for key in ["X_train", "y_train", "X_val", "y_val", "X_test", "y_test", "train_10pct_idx", "train_mean", "train_std"]:
-            assert np.array_equal(d1[key], d2[key]), f"Mismatch on {key} across identical runs"
-
-        # 2. Exact shapes & split counts (10 classes * 9 train, 1 val, 2 test)
-        assert d1["X_train"].shape == (90, 64, 64, 3)
-        assert d1["X_val"].shape == (10, 64, 64, 3)
-        assert d1["X_test"].shape == (20, 64, 64, 3)
-        assert len(d1["train_10pct_idx"]) == 10  # 1 per class (10% of 9 rounded)
-        assert set(d1["y_train"].tolist()) == set(range(10))
+            # 2. Exact shapes & split counts (10 classes * 9 train, 1 val, 2 test)
+            assert d1["X_train"].shape == (90, 64, 64, 3)
+            assert d1["X_val"].shape == (10, 64, 64, 3)
+            assert d1["X_test"].shape == (20, 64, 64, 3)
+            assert len(d1["train_10pct_idx"]) == 10  # 1 per class (10% of 9 rounded)
+            assert set(d1["y_train"].tolist()) == set(range(10))
 
 
 if __name__ == "__main__":
