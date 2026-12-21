@@ -54,6 +54,33 @@ def test_seed_runs_repeat_the_locked_trial_with_new_seeds(cfg):
     assert all(r["spec"] == trial["spec"] and r["opt"] == trial["opt"] for r in extra)
 
 
+def test_channels_last_is_supported_and_may_differ_from_default(cfg):
+    assert cfg["protocol"]["channels_last"] is False and train_config(cfg).channels_last is False
+    on = copy.deepcopy(cfg)
+    on["protocol"]["channels_last"] = True  # speed-only flag: not a protocol violation
+    validate_classifier_config(on)
+    assert train_config(on).channels_last is True
+
+
+def test_stale_trainconfig_gives_a_helpful_error_not_attributeerror(cfg, monkeypatch):
+    import dataclasses
+    import src.m2_config as m2c
+
+    @dataclasses.dataclass
+    class OldTrainConfig:  # what an out-of-date, already-imported src.trainer looks like
+        max_steps: int = 5460
+        batch_size: int = 128
+        eval_every: int = 91
+        patience: int = 15
+        warmup_frac: float = 0.05
+        amp: bool = True
+        grad_clip: float = None
+
+    monkeypatch.setattr(m2c, "TrainConfig", OldTrainConfig)
+    with pytest.raises(AssertionError, match="restart the runtime"):
+        validate_classifier_config(cfg)
+
+
 def test_validation_rejects_too_many_trials_and_wrong_protocol(cfg):
     bad = copy.deepcopy(cfg)
     bad["architectures"]["vit"]["trials"].append({"id": "t5", "lr": 1e-3, "weight_decay": 0.05})

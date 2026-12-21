@@ -1,4 +1,6 @@
 """Load and validate configs/m2/classifiers.yaml and turn it into runnable (spec, optimiser) pairs."""
+import dataclasses
+
 import yaml
 
 from src.models.registry import _REGISTRY
@@ -22,9 +24,19 @@ def run_id(cfg: dict, family: str, suffix: str) -> str:
     return f"{cfg['step1']['run_id_prefix']}_{family}_{suffix}"
 
 
+SPEED_ONLY_KEYS = {"channels_last"}  # same maths, different memory layout: may differ from the default
+
+
 def validate_classifier_config(cfg: dict) -> None:
+    fields = {f.name for f in dataclasses.fields(TrainConfig)}
+    unknown = sorted(set(cfg["protocol"]) - fields)
+    assert not unknown, (
+        f"protocol keys {unknown} are not TrainConfig fields. If src/ was updated by a git pull, the old "
+        f"modules are still cached in this Python session: restart the runtime and re-run Cell 0.")
     default = TrainConfig()
     for k, v in cfg["protocol"].items():
+        if k in SPEED_ONLY_KEYS:
+            continue
         assert getattr(default, k) == v, f"protocol.{k}={v} differs from TrainConfig default {getattr(default, k)}"
     assert cfg["step1"]["label_pct"] == 100, "all hyper-parameter trials run at 100% labels"
     ids = set()
