@@ -8,8 +8,10 @@ data/
 *.jpg
 *.jpeg
 *.png
-!results/*.png
-!report/*.png
+!results/**/*.png
+!report/**/*.png
+!report/**/*.jpg
+!report/**/*.jpeg
 
 # Model checkpoints (store on Google Drive; log SHA-256 in results/checkpoints.csv)
 checkpoints/
@@ -24,3 +26,4 @@ __pycache__/
 .ipynb_checkpoints/
 .DS_Store
 Thumbs.db
+docs_ref/
