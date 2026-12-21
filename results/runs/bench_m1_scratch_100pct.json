@@ -1,0 +1,68 @@
+{
+  "run_id": "bench_m1_scratch_100pct",
+  "member": "Mahmoud Atef Mohamed",
+  "commit_hash": "77fd6c2",
+  "config": {
+    "model": {
+      "name": "m1_classifier",
+      "kwargs": {
+        "regime": "scratch",
+        "latent_dim": 128
+      }
+    },
+    "optimizer": {
+      "name": "adamw",
+      "lr": 0.001,
+      "weight_decay": 0.0001
+    },
+    "train_cfg": {
+      "max_steps": 5460,
+      "batch_size": 128,
+      "eval_every": 91,
+      "patience": 15,
+      "warmup_frac": 0.05,
+      "amp": true,
+      "grad_clip": null,
+      "ckpt_every_evals": 3,
+      "n_classes": 10
+    },
+    "augment": true,
+    "n_train": 11700,
+    "n_val": 1300,
+    "n_test": 500,
+    "label_pct": 100
+  },
+  "seed": 42,
+  "gpu": "Tesla T4",
+  "total_train_time_sec": 3.827,
+  "peak_gpu_mb": 831.71,
+  "params": 1233322,
+  "infer_ms_per_img": null,
+  "best_val_acc": 46.6154,
+  "best_val_macro_f1": 0.455639,
+  "test_acc": null,
+  "test_macro_f1": null,
+  "steps_to_90pct_val_acc": null,
+  "status": "benchmark",
+  "failure_notes": "",
+  "val_history": [
+    {
+      "step": 91,
+      "val_acc": 42.0,
+      "val_macro_f1": 0.405295,
+      "val_loss": 1.66954,
+      "train_loss": 1.99379
+    },
+    {
+      "step": 182,
+      "val_acc": 46.6154,
+      "val_macro_f1": 0.455639,
+      "val_loss": 1.58991,
+      "train_loss": 1.6021
+    }
+  ],
+  "timestamp_utc": "2026-12-21T17:38:55.902986+00:00",
+  "params_trainable": 1233322,
+  "s_per_step": 0.01913,
+  "projected_min_for_max_steps": 1.7413
+}

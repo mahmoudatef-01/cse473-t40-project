@@ -1,0 +1,13 @@
+{
+  "name": "vae_run3_z128",
+  "kind": "vae",
+  "params": 2958659,
+  "params_trainable": 2958659,
+  "encode_ms_per_img": 0.03525,
+  "generation_ms_per_img": 0.01493,
+  "peak_infer_mb": 46.88,
+  "hardware": "Tesla T4",
+  "batch_size": 128,
+  "amp_fp16": true,
+  "torch": "2.14.1+cu130"
+}

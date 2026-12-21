@@ -1,0 +1,12 @@
+{
+  "name": "cls_frozen_10pct",
+  "kind": "classifier",
+  "params": 1233322,
+  "params_trainable": 17802,
+  "infer_ms_per_img": 0.03517,
+  "peak_infer_mb": 142.4,
+  "hardware": "Tesla T4",
+  "batch_size": 128,
+  "amp_fp16": true,
+  "torch": "2.14.1+cu130"
+}

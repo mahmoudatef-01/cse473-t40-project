@@ -1,0 +1,13 @@
+{
+  "name": "vae_run4_beta01",
+  "kind": "vae",
+  "params": 2172099,
+  "params_trainable": 2172099,
+  "encode_ms_per_img": 0.03503,
+  "generation_ms_per_img": 0.01472,
+  "peak_infer_mb": 43.35,
+  "hardware": "Tesla T4",
+  "batch_size": 128,
+  "amp_fp16": true,
+  "torch": "2.14.1+cu130"
+}

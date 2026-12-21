@@ -1,0 +1,12 @@
+{
+  "name": "m2p_scratch_100pct",
+  "kind": "classifier",
+  "params": 1233322,
+  "params_trainable": 1233322,
+  "infer_ms_per_img": 0.03516,
+  "peak_infer_mb": 142.41,
+  "hardware": "Tesla T4",
+  "batch_size": 128,
+  "amp_fp16": true,
+  "torch": "2.14.1+cu130"
+}
