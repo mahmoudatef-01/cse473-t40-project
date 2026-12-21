@@ -1,0 +1,49 @@
+# Step 1 - three advanced classifiers, trained from random initialisation (no pretrained weights).
+# Every run: 100% labels, seed 42, VAL only (no TEST pass until the winners are locked).
+# At most 4 hyper-parameter trials per family (the TA cap; the Brief allows 8). Fixed 2x2 grids,
+# not an adaptive search. All trials are reported.
+#
+# Caveat for the report: Step 1 fixes the optimiser to AdamW, so the winner is selected under
+# AdamW; Step 2 then compares five optimisers on that winner.
+
+protocol:            # must equal src.trainer.TrainConfig defaults (checked by tests)
+  max_steps: 5460    # optimiser updates, not epochs
+  batch_size: 128
+  eval_every: 91     # steps; 60 evals per full run
+  patience: 15       # evals without VAL macro-F1 improvement
+  warmup_frac: 0.05  # linear warm-up, then cosine decay to 0
+  amp: true
+  grad_clip: null    # none unless a run diverges (diverged runs are recorded, not hidden)
+
+step1:
+  label_pct: 100
+  seed: 42
+  extra_seeds: [43, 44]   # repeats of each family's locked trial; not counted as trials
+  optimizer: adamw        # library defaults except lr / weight_decay; norms, biases, pos_embed, cls_token get no decay
+  run_id_prefix: m2_adv
+
+architectures:
+  resnet18:
+    model: resnet18_64          # 3x3 stride-1 stem, no max-pool, base width 32 -> 2,797,610 params
+    arch: {width: 32}
+    trials:                     # 2x2: lr x weight decay
+      - {id: t1, lr: 1.0e-3, weight_decay: 0.01}
+      - {id: t2, lr: 1.0e-3, weight_decay: 0.05}
+      - {id: t3, lr: 3.0e-3, weight_decay: 0.01}
+      - {id: t4, lr: 3.0e-3, weight_decay: 0.05}
+  mobilenetv2:
+    model: mobilenetv2_64       # width 1.0, stem stride 1, dropout 0.2 -> 2,236,682 params
+    arch: {width_mult: 1.0, dropout: 0.2}
+    trials:                     # 2x2: lr x weight decay
+      - {id: t1, lr: 1.0e-3, weight_decay: 0.01}
+      - {id: t2, lr: 1.0e-3, weight_decay: 0.05}
+      - {id: t3, lr: 3.0e-3, weight_decay: 0.01}
+      - {id: t4, lr: 3.0e-3, weight_decay: 0.05}
+  vit:
+    model: vit_small_64         # 8x8 patches, dim 192, depth 6, 3 heads -> 2,721,226 params
+    arch: {drop: 0.0, attn_drop: 0.0}
+    trials:                     # 2x2: lr x DropPath (a ViT overfits small data, so regularisation is its second knob)
+      - {id: t1, lr: 5.0e-4, weight_decay: 0.05, arch_overrides: {drop_path: 0.05}}
+      - {id: t2, lr: 5.0e-4, weight_decay: 0.05, arch_overrides: {drop_path: 0.15}}
+      - {id: t3, lr: 1.0e-3, weight_decay: 0.05, arch_overrides: {drop_path: 0.05}}
+      - {id: t4, lr: 1.0e-3, weight_decay: 0.05, arch_overrides: {drop_path: 0.15}}
