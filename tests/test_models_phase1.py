@@ -40,6 +40,7 @@ def test_registry_unknown_and_load_init_false(fake_vae_ckpt):
 
 # ---------------------------------------------------------------------------- pretrained ref
 def test_pretrained_ref_pipeline_without_download():
+    pytest.importorskip("torchvision")  # present on Colab; optional locally
     m = PretrainedResNet18(pretrained=False)
     out = m(torch.rand(2, 3, 64, 64))
     assert out.shape == (2, 10)
