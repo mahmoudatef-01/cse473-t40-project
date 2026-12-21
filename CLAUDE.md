@@ -7,6 +7,7 @@ Brief: `docs_ref/Project Description - Fall 26.pdf` (text-extractable with pypdf
 ## Workflow
 - Local machine is Windows: code, tests, tables and the report are done here. GPU training runs on Colab (T4) with checkpoints on Drive.
 - Work in small, verified phases. Plan first, then wait for the user's OK. After a Colab run, wait until the user drops the JSON into `results/runs/`.
+- Commits: no `Co-Authored-By` trailer (the user's decision; AI use is disclosed in the report instead). Plain descriptive messages.
 - Branch: `m2-dev` (from `main`). Never force-push. Never touch the tag `m1-final`. Merge PRs with a merge commit only. Tag `m2-final` at submission.
 - Keep out of git: data, `*.npz`, `*.pt` checkpoints, and `docs_ref/`. Images are ignored except `results/**/*.png` and static report assets/logos under `report/**` (png/jpg/jpeg/pdf).
 - Git identities: `Mahmoud Atef Mohamed <238755639+mahmoudatef-01@users.noreply.github.com>` (local/Colab) and `mahmoudatef-01` (GitHub merges). The contribution script must map both to one member.
@@ -44,6 +45,8 @@ Applies to the 3 advanced models, re-runs of the M1 fine-tuned encoder and super
 ## Run records (`results/runs/<run_id>.json`, one file per run, failed/abandoned runs included)
 Fields: `run_id, member, commit_hash, config, seed, gpu, total_train_time_sec` (accumulated across resumed sessions), `peak_gpu_mb, params, infer_ms_per_img, best_val_acc, best_val_macro_f1, test_acc, test_macro_f1, steps_to_90pct_val_acc, status` (running|completed|failed|abandoned), `failure_notes`.
 - Each classifier JSON also stores `val_history`: a list of `{step, val_acc, val_macro_f1}`, one per eval. `src/build_tables.py` computes `steps_to_90pct_val_acc` from it: the first step reaching 90% of the reference best VAL acc. In Step 2 the reference is that optimiser's best VAL acc. The convention is stated in the report.
+- Units: `*_acc` fields are percentages (0–100, as in the M1 JSONs); `*_macro_f1` are in [0, 1]. `best_val_macro_f1` is the selected checkpoint's score, `best_val_acc` the max VAL acc over evals, `selected_val_acc` the accuracy of the selected checkpoint. Statuses: running|completed|diverged|failed|abandoned|benchmark (build_tables ignores `benchmark`). TEST is filled only when `test_evaluated` is true; hyper-parameter trials are never TEST-evaluated by the trainer.
+- Layout: Drive `checkpoints_m2/<run_id>/{last,best}.pt` (every checkpoint stores its model spec; `src/evaluate.py` rebuilds from it); `results/profiles/<model>.json` from `src/profiling.py` holds params and ms/img for Table 2.6 (M1 run JSONs stay frozen). Notebooks write runs/profiles/checkpoints.csv straight to Drive, then export a zip.
 - Tables 2.1–2.6 → `results/tables/*.csv`, generated only by `src/build_tables.py` from these JSONs. Figures go in `results/figures/`.
 - M1 tables and figures at `results/` root are frozen. Do not redo them.
 - `results/checkpoints.csv` holds Drive URL + SHA-256 for every model in a table. `src/evaluate.py --checkpoint <p> --split val|test` reproduces any number.
