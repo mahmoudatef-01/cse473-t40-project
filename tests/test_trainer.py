@@ -95,6 +95,65 @@ def test_benchmark_mode_writes_timing_and_no_checkpoints(tmp_path, fake_npz, tin
     assert not (tmp_path / "ckpt" / "bench").exists()
 
 
+class _SkipScaler:
+    """Stands in for GradScaler: skips (and backs off) the first `skip_first` updates, like an fp16 overflow."""
+
+    def __init__(self, skip_first):
+        self.skip_first, self.calls, self.scale_, self._skipped = skip_first, 0, 65536.0, False
+
+    def scale(self, loss):
+        return loss
+
+    def unscale_(self, opt):
+        pass
+
+    def get_scale(self):
+        return self.scale_
+
+    def step(self, opt):
+        self.calls += 1
+        self._skipped = self.calls <= self.skip_first
+        if not self._skipped:
+            opt.step()
+
+    def update(self):
+        if self._skipped:
+            self.scale_ /= 2.0
+
+    def state_dict(self):
+        return {"calls": self.calls, "scale": self.scale_}
+
+    def load_state_dict(self, s):
+        self.calls, self.scale_ = s["calls"], s["scale"]
+
+
+def test_skipped_amp_updates_do_not_advance_schedule_or_budget(tmp_path, fake_npz, tiny_cfg, monkeypatch):
+    import warnings
+    monkeypatch.setattr(torch.amp, "GradScaler", lambda *a, **k: _SkipScaler(skip_first=3))
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        rec = _run(tmp_path, "t_skip", fake_npz, tiny_cfg)
+    assert not [w for w in caught if "lr_scheduler.step()" in str(w.message)]  # the Colab UserWarning is gone
+    assert rec["skipped_updates"] == 3 and rec["steps_run"] == 40  # max_steps counts APPLIED updates
+    assert [h["step"] for h in rec["val_history"]] == [10, 20, 30, 40]
+    st = torch.load(tmp_path / "ckpt" / "t_skip" / "last.pt", weights_only=False)
+    assert st["scheduler_state_dict"]["last_epoch"] == 40 and st["skipped_total"] == 3
+
+
+def test_endless_overflow_skips_are_declared_diverged(tmp_path, fake_npz, tiny_cfg, monkeypatch):
+    import src.trainer as trainer_mod
+    monkeypatch.setattr(torch.amp, "GradScaler", lambda *a, **k: _SkipScaler(skip_first=10 ** 9))
+    monkeypatch.setattr(trainer_mod, "MAX_CONSECUTIVE_SKIPS", 5)
+    rec = _run(tmp_path, "t_skipdiv", fake_npz, tiny_cfg)
+    assert rec["status"] == "diverged" and "consecutive" in rec["failure_notes"] and rec["steps_run"] == 0
+
+
+def test_channels_last_flag_is_a_noop_on_cpu_and_recorded(tmp_path, fake_npz):
+    cfg = TrainConfig(max_steps=10, batch_size=16, eval_every=5, patience=100, amp=False, channels_last=True)
+    rec = _run(tmp_path, "t_cl", fake_npz, cfg)
+    assert rec["status"] == "completed" and rec["config"]["train_cfg"]["channels_last"] is True
+
+
 def test_failure_is_recorded(tmp_path, fake_npz, tiny_cfg):
     bad = {"name": "m1_classifier", "kwargs": {"regime": "nope"}}
     tr, va, te = _splits(fake_npz)

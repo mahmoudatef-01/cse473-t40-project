@@ -14,6 +14,7 @@ protocol:            # must equal src.trainer.TrainConfig defaults (checked by t
   warmup_frac: 0.05  # linear warm-up, then cosine decay to 0
   amp: true
   grad_clip: null    # none unless a run diverges (diverged runs are recorded, not hidden)
+  channels_last: false  # speed option only (NHWC memory format); the notebook may set it true for ALL Step 1/2 runs
 
 step1:
   label_pct: 100

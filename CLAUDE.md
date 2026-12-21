@@ -32,7 +32,8 @@ Brief: `docs_ref/Project Description - Fall 26.pdf` (text-extractable with pypdf
 ## Classifier training protocol (identical for every image classifier)
 Applies to the 3 advanced models, re-runs of the M1 fine-tuned encoder and supervised baseline, the pretrained reference, and every synthetic ratio.
 - Augmentation (TRAIN only): `RandomCrop(64, padding=4)` + `RandomHorizontalFlip(0.5)`. None on VAL/TEST.
-- Budget: `batch_size=128`, `drop_last=True`, **`max_steps=5460`** (= 60 x 91 full batches at 100%), whatever the training-set size.
+- Budget: `batch_size=128`, `drop_last=True`, **`max_steps=5460`** (= 60 x 91 full batches at 100%), whatever the training-set size. `max_steps` counts APPLIED optimiser updates: an fp16-overflow update skipped by the GradScaler advances neither the step counter nor the LR schedule (it is counted in `skipped_updates`; >200 in a row = diverged). Phase 1 runs (commit 77fd6c2) used the earlier behaviour, which let a few skipped updates advance the schedule.
+- `channels_last` (NHWC) is a speed-only option stored in each run record; use one value for all Step 1 and Step 2 runs.
 - Schedule: linear warm-up for 5% of `max_steps`, then cosine decay to 0 at `max_steps`.
 - Eval every 91 steps on VAL. Early stopping: patience 15 evals on VAL macro-F1; keep the best-VAL-macro-F1 checkpoint.
 - AMP fp16 (GradScaler). Checkpoint to Drive every eval with model + optimizer + scheduler + scaler + step + RNG states + best state + history, and resume cleanly.

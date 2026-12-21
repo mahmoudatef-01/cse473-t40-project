@@ -40,6 +40,10 @@ class TrainConfig:
     grad_clip: float = None  # None = no clipping
     ckpt_every_evals: int = 3
     n_classes: int = 10
+    channels_last: bool = False  # NHWC memory format on CUDA: a speed option only, same maths; stored in every run record
+
+
+MAX_CONSECUTIVE_SKIPS = 200  # fp16 overflow skips in a row before the run is declared diverged
 
 
 # ----------------------------------------------------------------------------------- metrics
@@ -216,6 +220,8 @@ def train_run(
         if post_build is not None:
             post_build(model)
         model.to(device)
+        if cfg.channels_last and device.type == "cuda":
+            model = model.to(memory_format=torch.channels_last)
         optimizer = build_optimizer(opt_spec, _param_groups(model))
         scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, make_lr_lambda(cfg.max_steps, cfg.warmup_frac))
         scaler = torch.amp.GradScaler(device.type, enabled=use_amp)
@@ -223,6 +229,7 @@ def train_run(
 
         step, best_f1, best_acc_at_best, best_step, bad_evals = 0, -1.0, 0.0, 0, 0
         val_history = []
+        skipped_total, consec_skips = 0, 0  # optimiser updates skipped by the GradScaler (fp16 overflow)
         if not benchmark_steps and os.path.exists(last_path):
             st = torch.load(last_path, map_location=device, weights_only=False)
             model.load_state_dict(st["model_state_dict"])
@@ -233,6 +240,7 @@ def train_run(
             _set_rng_state(st["rng"])
             step, best_f1, best_step, bad_evals = st["step"], st["best_f1"], st["best_step"], st["bad_evals"]
             best_acc_at_best, val_history = st["best_acc_at_best"], st["val_history"]
+            skipped_total = st.get("skipped_total", 0)
             if os.path.exists(best_path):  # best.pt can be ahead of last.pt
                 bm = torch.load(best_path, map_location="cpu", weights_only=False)
                 if bm["val_macro_f1"] > best_f1:
@@ -265,12 +273,15 @@ def train_run(
                 "step": step, "rng": _get_rng_state(), "batcher": batcher.state_dict(),
                 "best_f1": best_f1, "best_step": best_step, "best_acc_at_best": best_acc_at_best,
                 "bad_evals": bad_evals, "val_history": val_history, "spec": model_spec,
+                "skipped_total": skipped_total,
             }, last_path)
 
         while step < stop_at:
             model.train()
             xb, yb = batcher.next_batch()
             xb, yb = xb.to(device, non_blocking=True), yb.to(device, non_blocking=True)
+            if cfg.channels_last and xb.dim() == 4 and device.type == "cuda":
+                xb = xb.contiguous(memory_format=torch.channels_last)
             optimizer.zero_grad(set_to_none=True)
             with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=use_amp):
                 loss = F.cross_entropy(model(xb).float(), yb)
@@ -278,8 +289,21 @@ def train_run(
             if cfg.grad_clip:
                 scaler.unscale_(optimizer)
                 torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.grad_clip)
+            scale_before = scaler.get_scale()  # a disabled scaler always reports 1.0
             scaler.step(optimizer)
             scaler.update()
+            if scaler.get_scale() < scale_before:
+                # fp16 overflow: GradScaler skipped optimizer.step(). Not an update -> do not advance the
+                # LR schedule or the step budget (this is what the "lr_scheduler.step() before
+                # optimizer.step()" warning was about). max_steps therefore counts APPLIED updates.
+                skipped_total += 1
+                consec_skips += 1
+                if consec_skips > MAX_CONSECUTIVE_SKIPS:
+                    diverged = True
+                    rec.update(failure_notes=f"{consec_skips} consecutive fp16-overflow skipped updates at step {step} (diverged)")
+                    break
+                continue
+            consec_skips = 0
             scheduler.step()
             step += 1
             session_steps += 1
@@ -307,7 +331,7 @@ def train_run(
                 else:
                     bad_evals += 1
                 flush_time()
-                rec.update(val_history=val_history, best_val_macro_f1=round(max(best_f1, 0.0), 6),
+                rec.update(skipped_updates=skipped_total, val_history=val_history, best_val_macro_f1=round(max(best_f1, 0.0), 6),
                            best_val_acc=round(max(h["val_acc"] for h in val_history), 4))
                 if evals_done % cfg.ckpt_every_evals == 0:
                     save_last()
@@ -346,7 +370,7 @@ def train_run(
         mv = evaluate_model(model, val[0], val[1], device, amp=False, n_classes=cfg.n_classes)
         total, trainable = count_params(model)
         update = dict(
-            status="diverged" if diverged else "completed",
+            status="diverged" if diverged else "completed", skipped_updates=skipped_total,
             params=total, params_trainable=trainable,
             selected_step=int(best["step"]), selected_val_acc=round(mv["top1"], 4),
             best_val_macro_f1=round(mv["macro_f1"], 6), val_top5=round(mv["top5"], 4),
