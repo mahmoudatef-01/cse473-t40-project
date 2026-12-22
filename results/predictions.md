@@ -37,6 +37,19 @@
   - SGD with Nesterov momentum is the most sensitive to the learning rate, but at its best it matches or beats the adaptive methods.
   - Adam-family methods reach 90% of their best VAL accuracy in fewer steps. RMSprop is the least stable at high learning rates.
 
+### 4b. Optimiser study - specific addendum (written after Step 1, before any Step 2 run)
+
+- **Author:** Mahmoud Atef
+- **Written:** 2026-12-22, after the Step 1 results were known (ResNet18-64 under AdamW: VAL macro-F1 0.8765 +/- 0.0050) and before any optimiser run. The section 4 prediction above stays as committed in `08c249a`; this only makes it testable.
+- **Prediction:**
+  - The best VAL macro-F1 of every optimiser lands within 0.03 of the Step 1 AdamW value (0.85-0.88). The spread between the best and worst of the five best settings is under 0.04.
+  - AdamW and Adam: best learning rate at 1e-3 to 3e-3, and their best VAL macro-F1 differ by less than the seed std (about 0.005).
+  - SGD-Nesterov: best learning rate 0.1 or 0.03. At lr 1.0 it is clearly worse or diverges. Its VAL macro-F1 changes more across its five learning rates than any adaptive method.
+  - RMSprop is the worst or second worst, and falls apart at lr 1e-2 (VAL macro-F1 below 0.5, or a diverged run).
+  - Stage 2: momentum 0.99 for SGD is worse than 0.8; beta2 = 0.9999 is no better than 0.99 for Adam; weight decay 0.1 is not better than 0.01 for AdamW. All stage-2 effects are within 0.01 of the stage-1 best, i.e. about the seed spread.
+  - Steps to 90% of the optimiser's best VAL accuracy: Adam-family optimisers reach it in fewer steps than SGD.
+  - The overall best setting is an Adam-family optimiser. Its lead over the second-best optimiser is not larger than max(std_a, std_b), so the report should not call it a real winner.
+
 ## 5. Milestone 2 - VAE vs. VAE-GAN
 
 - **Author:** Mahmoud Atef
