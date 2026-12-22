@@ -3,7 +3,7 @@
   "kind": "classifier",
   "params": 1216810,
   "params_trainable": 1290,
-  "infer_ms_per_img": 0.03512,
+  "infer_ms_per_img": 0.03483,
   "peak_infer_mb": 142.34,
   "hardware": "Tesla T4",
   "batch_size": 128,

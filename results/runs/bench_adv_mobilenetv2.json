@@ -1,0 +1,82 @@
+{
+  "run_id": "bench_adv_mobilenetv2",
+  "member": "Mahmoud Atef Mohamed",
+  "commit_hash": "1a80a47",
+  "config": {
+    "model": {
+      "name": "mobilenetv2_64",
+      "kwargs": {
+        "width_mult": 1.0,
+        "dropout": 0.2,
+        "mean": [
+          0.35008546710014343,
+          0.35008546710014343,
+          0.35008546710014343
+        ],
+        "std": [
+          0.27409180998802185,
+          0.25226029753685,
+          0.24964843690395355
+        ]
+      }
+    },
+    "optimizer": {
+      "name": "adamw",
+      "lr": 0.001,
+      "weight_decay": 0.01
+    },
+    "train_cfg": {
+      "max_steps": 5460,
+      "batch_size": 128,
+      "eval_every": 91,
+      "patience": 15,
+      "warmup_frac": 0.05,
+      "amp": true,
+      "grad_clip": null,
+      "ckpt_every_evals": 3,
+      "n_classes": 10,
+      "channels_last": false
+    },
+    "augment": true,
+    "n_train": 11700,
+    "n_val": 1300,
+    "n_test": 500,
+    "label_pct": 100,
+    "family": "mobilenetv2",
+    "trial": "t1"
+  },
+  "seed": 42,
+  "gpu": "Tesla T4",
+  "total_train_time_sec": 104.036,
+  "peak_gpu_mb": 2657.21,
+  "params": 2236682,
+  "infer_ms_per_img": null,
+  "best_val_acc": 37.2308,
+  "best_val_macro_f1": 0.32761,
+  "test_acc": null,
+  "test_macro_f1": null,
+  "steps_to_90pct_val_acc": null,
+  "status": "benchmark",
+  "failure_notes": "",
+  "val_history": [
+    {
+      "step": 91,
+      "val_acc": 22.0769,
+      "val_macro_f1": 0.173739,
+      "val_loss": 2.11152,
+      "train_loss": 2.22541
+    },
+    {
+      "step": 182,
+      "val_acc": 37.2308,
+      "val_macro_f1": 0.32761,
+      "val_loss": 1.92156,
+      "train_loss": 1.8867
+    }
+  ],
+  "timestamp_utc": "2026-12-22T16:14:39.112237+00:00",
+  "params_trainable": 2236682,
+  "s_per_step": 0.17722,
+  "projected_min_for_max_steps": 16.1275,
+  "skipped_updates": 3
+}

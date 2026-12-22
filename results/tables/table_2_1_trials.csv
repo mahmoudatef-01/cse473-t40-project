@@ -1,0 +1,13 @@
+Family,Trial,Run_ID,LR,Weight_Decay,Arch_Overrides,Status,Val_Acc,Val_MacroF1,Steps_Run,Early_Stopped,Train_Time_Sec,Peak_GPU_MB,Selected
+ResNet18-64,t1,m2_adv_resnet18_t1,0.001,0.01,,completed,85.9231,0.858867,5460,False,451.564,1003.02,
+ResNet18-64,t2,m2_adv_resnet18_t2,0.001,0.05,,completed,86.0,0.859954,5460,False,462.217,999.83,
+ResNet18-64,t3,m2_adv_resnet18_t3,0.003,0.01,,completed,87.1538,0.871518,5005,True,419.212,1000.46,Yes
+ResNet18-64,t4,m2_adv_resnet18_t4,0.003,0.05,,completed,86.9231,0.869105,5460,False,460.443,1000.46,
+MobileNetV2-64,t1,m2_adv_mobilenetv2_t1,0.001,0.01,,completed,80.6154,0.805817,5278,True,492.155,1780.1,
+MobileNetV2-64,t2,m2_adv_mobilenetv2_t2,0.001,0.05,,completed,81.3077,0.812637,5460,False,507.3,1782.85,
+MobileNetV2-64,t3,m2_adv_mobilenetv2_t3,0.003,0.01,,completed,86.1538,0.861357,5460,False,509.137,1782.85,
+MobileNetV2-64,t4,m2_adv_mobilenetv2_t4,0.003,0.05,,completed,86.1538,0.86188,5460,False,509.51,1782.85,Yes
+ViT-Small-64,t1,m2_adv_vit_t1,0.0005,0.05,"{""drop_path"": 0.05}",completed,71.6923,0.715528,5460,False,191.926,599.74,
+ViT-Small-64,t2,m2_adv_vit_t2,0.0005,0.05,"{""drop_path"": 0.15}",completed,72.6154,0.726688,5460,False,180.374,590.07,Yes
+ViT-Small-64,t3,m2_adv_vit_t3,0.001,0.05,"{""drop_path"": 0.05}",completed,70.3077,0.703418,5460,False,179.404,590.07,
+ViT-Small-64,t4,m2_adv_vit_t4,0.001,0.05,"{""drop_path"": 0.15}",completed,70.8462,0.708356,5460,False,179.9,590.07,

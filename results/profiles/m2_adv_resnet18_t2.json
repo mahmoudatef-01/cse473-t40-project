@@ -1,0 +1,12 @@
+{
+  "name": "m2_adv_resnet18_t2",
+  "kind": "classifier",
+  "params": 2797610,
+  "params_trainable": 2797610,
+  "infer_ms_per_img": 0.17443,
+  "peak_infer_mb": 217.68,
+  "hardware": "Tesla T4",
+  "batch_size": 128,
+  "amp_fp16": true,
+  "torch": "2.14.1+cu130"
+}

@@ -1,0 +1,20 @@
+Milestone,Kind,Model,Run_ID,Params,Params_Trainable,Train_Time_Sec,Peak_Train_GPU_MB,Infer_ms_per_img,Encode_ms_per_img,Generation_ms_per_img,Peak_Infer_MB,Hardware,Notes
+M1,VAE (decoder = generator),vae_run1_baseline,vae_run1_baseline,2172099,2172099,83.56,203.59,,0.03409,0.01351,43.35,Tesla T4,M1 protocol: 30 epochs
+M1,VAE (decoder = generator),vae_run2_z32,vae_run2_z32,1778819,1778819,87.98,199.77,,0.03398,0.01451,41.58,Tesla T4,M1 protocol: 30 epochs
+M1,VAE (decoder = generator),vae_run3_z128,vae_run3_z128,2958659,2958659,90.34,212.65,,0.03428,0.0146,46.88,Tesla T4,M1 protocol: 30 epochs
+M1,VAE (decoder = generator),vae_run4_beta01,vae_run4_beta01,2172099,2172099,88.85,204.4,,0.04233,0.01451,43.35,Tesla T4,M1 protocol: 30 epochs
+M1,VAE (decoder = generator),vae_run5_beta40,vae_run5_beta40,2172099,2172099,88.76,204.4,,0.03435,0.01457,43.35,Tesla T4,M1 protocol: 30 epochs
+M1,VAE (decoder = generator),vae_run6_nowarmup,vae_run6_nowarmup,2172099,2172099,89.24,204.4,,0.03455,0.01452,43.35,Tesla T4,M1 protocol: 30 epochs
+M1,Classifier,cls_frozen_100pct,cls_frozen_100pct,1233322,17802,21.18,61.61,0.03898,,,142.4,Tesla T4,"M1 protocol: 30 epochs, no augmentation"
+M1,Classifier,cls_finetune_100pct,cls_finetune_100pct,1233322,1233322,38.16,105.09,0.03425,,,142.41,Tesla T4,"M1 protocol: 30 epochs, no augmentation"
+M1,Classifier,cls_scratch_100pct,cls_scratch_100pct,1233322,1233322,38.77,105.09,0.04372,,,142.41,Tesla T4,"M1 protocol: 30 epochs, no augmentation"
+M1,Classifier,cls_frozen_10pct,cls_frozen_10pct,1233322,17802,4.53,60.02,0.03406,,,142.4,Tesla T4,"M1 protocol: 30 epochs, no augmentation"
+M1,Classifier,cls_finetune_10pct,cls_finetune_10pct,1233322,1233322,5.83,105.09,0.03926,,,142.41,Tesla T4,"M1 protocol: 30 epochs, no augmentation"
+M1,Classifier,cls_scratch_10pct,cls_scratch_10pct,1233322,1233322,6.3,105.09,0.04143,,,142.41,Tesla T4,"M1 protocol: 30 epochs, no augmentation"
+M2,Classifier,Linear probe on frozen VAE,m2_linprobe_vae_100pct,1216810,1290,5.191,187.77,0.03483,,,142.34,Tesla T4,5460-step protocol
+M2,Classifier,Fine-tuned VAE encoder,m2p_finetune_100pct,1233322,1233322,39.525,326.01,0.03442,,,142.41,Tesla T4,5460-step protocol
+M2,Classifier,Supervised baseline,m2p_scratch_100pct,1233322,1233322,40.98,324.7,0.03482,,,142.41,Tesla T4,5460-step protocol
+M2,Classifier,Pretrained ResNet-18 reference,m2_pretrained_r18_100pct,11181642,11181642,488.839,2829.11,0.47864,,,646.6,Tesla T4,5460-step protocol
+M2,Classifier,ResNet18-64,m2_adv_resnet18_t3,2797610,2797610,419.212,1000.46,0.17427,,,217.68,Tesla T4,locked trial
+M2,Classifier,MobileNetV2-64,m2_adv_mobilenetv2_t4,2236682,2236682,509.51,1782.85,0.17733,,,237.58,Tesla T4,locked trial
+M2,Classifier,ViT-Small-64,m2_adv_vit_t2,2721226,2721226,180.374,590.07,0.06597,,,78.14,Tesla T4,locked trial

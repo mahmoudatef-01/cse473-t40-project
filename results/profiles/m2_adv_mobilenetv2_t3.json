@@ -1,0 +1,12 @@
+{
+  "name": "m2_adv_mobilenetv2_t3",
+  "kind": "classifier",
+  "params": 2236682,
+  "params_trainable": 2236682,
+  "infer_ms_per_img": 0.17667,
+  "peak_infer_mb": 237.58,
+  "hardware": "Tesla T4",
+  "batch_size": 128,
+  "amp_fp16": true,
+  "torch": "2.14.1+cu130"
+}

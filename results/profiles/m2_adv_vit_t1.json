@@ -1,0 +1,12 @@
+{
+  "name": "m2_adv_vit_t1",
+  "kind": "classifier",
+  "params": 2721226,
+  "params_trainable": 2721226,
+  "infer_ms_per_img": 0.06612,
+  "peak_infer_mb": 78.14,
+  "hardware": "Tesla T4",
+  "batch_size": 128,
+  "amp_fp16": true,
+  "torch": "2.14.1+cu130"
+}

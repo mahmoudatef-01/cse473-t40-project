@@ -1,0 +1,66 @@
+{
+  "locked_utc": "2026-12-22T16:33:45.931477+00:00",
+  "commit_hash": "1a80a47",
+  "criterion": "highest VAL macro-F1 per family (ties: VAL accuracy, then earlier trial)",
+  "families": {
+    "resnet18": {
+      "trial": "t3",
+      "run_id": "m2_adv_resnet18_t3",
+      "val_macro_f1": 0.871518,
+      "val_acc": 87.2308,
+      "all_trials": {
+        "m2_adv_resnet18_t1": 0.858867,
+        "m2_adv_resnet18_t2": 0.859954,
+        "m2_adv_resnet18_t3": 0.871518,
+        "m2_adv_resnet18_t4": 0.869105
+      },
+      "seed_run_ids": [
+        "m2_adv_resnet18_sel_s43",
+        "m2_adv_resnet18_sel_s44"
+      ]
+    },
+    "mobilenetv2": {
+      "trial": "t4",
+      "run_id": "m2_adv_mobilenetv2_t4",
+      "val_macro_f1": 0.86188,
+      "val_acc": 86.2308,
+      "all_trials": {
+        "m2_adv_mobilenetv2_t1": 0.805817,
+        "m2_adv_mobilenetv2_t2": 0.812637,
+        "m2_adv_mobilenetv2_t3": 0.861357,
+        "m2_adv_mobilenetv2_t4": 0.86188
+      },
+      "seed_run_ids": [
+        "m2_adv_mobilenetv2_sel_s43",
+        "m2_adv_mobilenetv2_sel_s44"
+      ]
+    },
+    "vit": {
+      "trial": "t2",
+      "run_id": "m2_adv_vit_t2",
+      "val_macro_f1": 0.726688,
+      "val_acc": 72.6154,
+      "all_trials": {
+        "m2_adv_vit_t1": 0.715528,
+        "m2_adv_vit_t2": 0.726688,
+        "m2_adv_vit_t3": 0.703418,
+        "m2_adv_vit_t4": 0.708356
+      },
+      "seed_run_ids": [
+        "m2_adv_vit_sel_s43",
+        "m2_adv_vit_sel_s44"
+      ]
+    }
+  },
+  "allowed_test_runs": [
+    "m2_adv_resnet18_t3",
+    "m2_adv_resnet18_sel_s43",
+    "m2_adv_resnet18_sel_s44",
+    "m2_adv_mobilenetv2_t4",
+    "m2_adv_mobilenetv2_sel_s43",
+    "m2_adv_mobilenetv2_sel_s44",
+    "m2_adv_vit_t2",
+    "m2_adv_vit_sel_s43",
+    "m2_adv_vit_sel_s44"
+  ]
+}
