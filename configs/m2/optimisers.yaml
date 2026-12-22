@@ -1,0 +1,70 @@
+# Step 2 - optimiser study on the Step 1 winner (ResNet18-64, locked trial t3 architecture settings).
+# Everything except the optimiser is identical to Step 1: 100% labels, 5460 applied updates, batch 128,
+# 5% warm-up + cosine, AMP fp16, same augmentation, patience 15 on VAL macro-F1, channels_last off,
+# no weight decay on 1-D params (norms/biases) for every optimiser.
+#
+# Design (approved): per optimiser, stage 1 = 5 log-spaced learning rates (seed 42); stage 2 = two values of
+# ONE extra key at the best stage-1 learning rate (not crossed); then 2 extra seeds (43, 44) of the best
+# setting. 5 x (5 + 2) = 35 study runs + 5 x 2 seed runs = 45.
+#
+# Stage-2 rule (locked in code, src/optim_study.py): the best stage-1 learning rate is the one with the
+# highest VAL macro-F1; ties are broken by VAL accuracy, then by fewer steps to the selected checkpoint.
+# The best setting of an optimiser is chosen with the same rule over all 7 of its study runs.
+# TEST is evaluated ONCE, for the best seed (by VAL macro-F1) of the best-mean setting.
+#
+# Weight decay: 0 for SGD-Nesterov, RMSprop, Adam and NAdam to isolate the optimiser; AdamW (from scratch,
+# src/optim_adamw_scratch.py) uses 0.01 outside its own weight-decay sweep. Everything not listed uses the
+# PyTorch library default (RMSprop alpha 0.99 / eps 1e-8 / momentum 0; Adam, NAdam, AdamW betas (0.9, 0.999),
+# eps 1e-8; NAdam momentum_decay 4e-3). SGD is always Nesterov. The beta2 sweeps keep beta1 = 0.9.
+# RMSprop stage 2 uses {0.5, 0.9}: the library default (momentum 0) is already the stage-1 setting, so
+# {0, 0.9} would repeat a run.
+
+protocol:            # must equal src.trainer.TrainConfig defaults (checked by tests)
+  max_steps: 5460
+  batch_size: 128
+  eval_every: 91
+  patience: 15
+  warmup_frac: 0.05
+  amp: true
+  grad_clip: null
+  channels_last: false
+
+study:
+  family: resnet18          # must equal the Step 1 overall winner (checked in the notebook)
+  step1_trial: t3           # architecture settings come from configs/m2/classifiers.yaml, unchanged
+  label_pct: 100
+  seed: 42
+  extra_seeds: [43, 44]
+  run_id_prefix: m2_opt
+
+optimisers:
+  sgd:
+    label: SGD-Nesterov
+    name: sgd
+    fixed: {weight_decay: 0.0, momentum: 0.9}
+    lrs: [0.01, 0.03, 0.1, 0.3, 1.0]
+    stage2: {key: momentum, values: [0.8, 0.99]}
+  rmsprop:
+    label: RMSprop
+    name: rmsprop
+    fixed: {weight_decay: 0.0}
+    lrs: [1.0e-4, 3.0e-4, 1.0e-3, 3.0e-3, 1.0e-2]
+    stage2: {key: momentum, values: [0.5, 0.9]}
+  adam:
+    label: Adam
+    name: adam
+    fixed: {weight_decay: 0.0}
+    lrs: [3.0e-4, 1.0e-3, 3.0e-3, 1.0e-2, 3.0e-2]
+    stage2: {key: beta2, values: [0.99, 0.9999]}
+  adamw:
+    label: AdamW (from scratch)
+    name: adamw_scratch
+    fixed: {weight_decay: 0.01}
+    lrs: [3.0e-4, 1.0e-3, 3.0e-3, 1.0e-2, 3.0e-2]
+    stage2: {key: weight_decay, values: [0.001, 0.1]}
+  nadam:
+    label: NAdam
+    name: nadam
+    fixed: {weight_decay: 0.0}
+    lrs: [3.0e-4, 1.0e-3, 3.0e-3, 1.0e-2, 3.0e-2]
+    stage2: {key: beta2, values: [0.99, 0.9999]}

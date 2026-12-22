@@ -29,8 +29,10 @@ def prepare(drive: str, npz_name: str = "t40_dataset.npz", vae_rel: str = "check
         CKPT_M2=f"{drive}/checkpoints_m2", RUNS_DIR=f"{drive}/results/runs", PROFILES=f"{drive}/results/profiles",
         CKPT_CSV=f"{drive}/results/checkpoints.csv", SELECTION=f"{drive}/results/selection_classifiers.json",
         TABLES=f"{drive}/results/tables", LOCAL_NPZ="/content/t40_dataset.npz",
+        OPT_STATE=f"{drive}/results/optim_state", SELECTION_OPT=f"{drive}/results/selection_optimisers.json",
+        FIGURES=f"{drive}/results/figures",
     )
-    for d in (S.CKPT_M2, S.RUNS_DIR, S.PROFILES, S.TABLES):
+    for d in (S.CKPT_M2, S.RUNS_DIR, S.PROFILES, S.TABLES, S.OPT_STATE, S.FIGURES):
         os.makedirs(d, exist_ok=True)
     if not os.path.exists(S.LOCAL_NPZ):
         shutil.copy(f"{drive}/{npz_name}", S.LOCAL_NPZ)       # one copy to local disk, then into RAM once
@@ -56,7 +58,8 @@ def train_spec_run(S, tcfg, run: dict, **kw) -> dict:
     return train_run(run["run_id"], run["spec"], run["opt"], D.train_subset(run["label_pct"]),
                      (D.val_x, D.val_y), (D.test_x, D.test_y), ckpt_dir=S.CKPT_M2, runs_dir=S.RUNS_DIR, cfg=tcfg,
                      seed=run["seed"], device=S.dev, member=S.MEMBER,
-                     extra_config={"label_pct": run["label_pct"], "family": run.get("family"), "trial": run.get("trial")}, **kw)
+                     extra_config={"label_pct": run["label_pct"], "family": run.get("family"), "trial": run.get("trial"),
+                                   **run.get("extra", {})}, **kw)
 
 
 def run_profiling(S, include: str) -> None:
@@ -111,7 +114,9 @@ def export_zip(S, name: str, extra_files: dict = None) -> str:
     shutil.copytree(S.PROFILES, f"{stage}/results/profiles")
     shutil.copy2(S.CKPT_CSV, f"{stage}/results/checkpoints.csv")
     for rel, src in (extra_files or {}).items():
-        if os.path.exists(src):
+        if os.path.isdir(src):                                   # e.g. the optimiser stage-lock folder
+            shutil.copytree(src, f"{stage}/{rel}", dirs_exist_ok=True)
+        elif os.path.exists(src):
             os.makedirs(os.path.dirname(f"{stage}/{rel}"), exist_ok=True)
             shutil.copy2(src, f"{stage}/{rel}")
     return shutil.make_archive(f"{S.DRIVE}/t40_{name}_results", "zip", stage)

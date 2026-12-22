@@ -3,8 +3,8 @@
     python -m src.build_tables [--runs results/runs] [--profiles results/profiles]
                                [--selection results/selection_classifiers.json] [--out results/tables]
 
-Tables are NEVER typed by hand. Implemented here: Table 2.1 (+ the all-trials listing) and
-Table 2.6. Tables 2.2-2.5 are added together with the studies that produce their data.
+Tables are NEVER typed by hand. Implemented here: Table 2.1 (+ the all-trials listing),
+Table 2.2 (optimiser study: every run + per-optimiser summary) and Table 2.6. Tables 2.3-2.5 are added together with the studies that produce their data.
 
 Conventions: `*_acc` columns are percentages, F1 is in [0, 1]. Val columns describe the SELECTED
 (best VAL macro-F1) checkpoint. Std is the sample std (ddof=1) over seeds and is left blank when a
@@ -199,6 +199,98 @@ def build_table_2_6(runs: dict, profiles: dict, selection: dict = None, cfg: dic
     return T26_HEADER, rows
 
 
+
+# --------------------------------------------------------------------------------- Table 2.2
+T22_HEADER = ["Optimiser", "Stage", "Run_ID", "Seed", "LR", "Sweep_Key", "Sweep_Value", "Weight_Decay", "Status",
+              "Val_Acc", "Val_MacroF1", "Selected_Step", "Steps_Run", "Early_Stopped", "Steps_to_90pct_Val_Acc",
+              "Skipped_Updates", "Train_Time_Sec", "Best_Setting"]
+T22S_HEADER = ["Optimiser", "Best_Setting", "N_Seeds", "Val_Acc_Mean", "Val_Acc_Std", "Val_MacroF1_Mean", "Val_MacroF1_Std",
+               "Steps_to_90pct_Mean", "Steps_to_90pct_Std", "Train_Time_Sec_Mean", "Best_Mean", "Real_Diff_vs_Best",
+               "Test_Run_ID", "Test_Acc", "Test_MacroF1", "Notes"]
+
+
+def _opt_runs(runs: dict, opt_cfg: dict) -> dict:
+    """{optimiser: [records]} for every study run that exists, in planned order."""
+    from src.optim_study import all_run_ids
+    ids = all_run_ids(opt_cfg)
+    out = {o: [] for o in opt_cfg["optimisers"]}
+    for rid in ids:
+        r = runs.get(rid)
+        if r:
+            out[r["config"]["optimiser"]].append(r)
+    return out
+
+
+def _setting_text(rec: dict, label_key: bool = True) -> str:
+    c = rec["config"]
+    o = c["optimizer"]
+    txt = f"lr={c['lr']:g}"
+    if c.get("sweep_key"):
+        txt += f", {c['sweep_key']}={c['sweep_value']:g}"
+    elif o.get("name") in ("adamw_scratch",):
+        txt += f", wd={o.get('weight_decay'):g}"
+    return txt
+
+
+def build_table_2_2(runs: dict, opt_cfg: dict, state_dir: str = None):
+    """One row per optimiser-study run (all stages and seeds), plus Steps_to_90pct against the optimiser's best VAL acc."""
+    from src.optim_study import load_state
+    from src.run_logger import steps_to_fraction
+    rows = []
+    for opt, recs in _opt_runs(runs, opt_cfg).items():
+        done = [r for r in recs if r.get("status") == "completed"]
+        ref = max((r["best_val_acc"] for r in done), default=None)
+        best = (load_state(state_dir, opt).get("best_setting", {}).get("run_id") if state_dir else None)
+        for r in recs:
+            c = r["config"]
+            hist = r.get("val_history") or []
+            to90 = steps_to_fraction(hist, 0.9, ref) if (hist and ref is not None and r.get("status") == "completed") else None
+            wd = c["optimizer"].get("weight_decay")
+            rows.append([opt_cfg["optimisers"][opt]["label"], c["stage"], r["run_id"], r.get("seed"), c["lr"],
+                         _blank(c.get("sweep_key")), _blank(c.get("sweep_value")), _blank(wd), r.get("status"),
+                         _blank(r.get("selected_val_acc")), _blank(r.get("best_val_macro_f1")), _blank(r.get("selected_step")),
+                         _blank(r.get("steps_run")), _blank(r.get("early_stopped")), _blank(to90), _blank(r.get("skipped_updates")),
+                         _blank(r.get("total_train_time_sec")), "Yes" if best == r["run_id"] else ""])
+    return T22_HEADER, rows
+
+
+def build_table_2_2_summary(runs: dict, opt_cfg: dict, state_dir: str, selection: dict = None):
+    """Per optimiser: its locked best setting over 3 seeds (mean +/- std), steps to 90%, and the one TEST run."""
+    from src.optim_study import load_state, setting_run_ids
+    from src.run_logger import steps_to_fraction
+    from src.stats import is_real_difference
+    stats = {}
+    per = _opt_runs(runs, opt_cfg)
+    for opt in opt_cfg["optimisers"]:
+        st = load_state(state_dir, opt)
+        if "best_setting" not in st:
+            continue
+        recs = [runs[r] for r in setting_run_ids(opt_cfg, opt, state_dir) if r in runs and runs[r].get("status") == "completed"]
+        ref = max((r["best_val_acc"] for r in per[opt] if r.get("status") == "completed"), default=None)
+        to90 = [steps_to_fraction(r["val_history"], 0.9, ref) for r in recs]
+        f1m, f1s = _ms([r["best_val_macro_f1"] for r in recs])
+        am, a_s = _ms([_get(r, "selected_val_acc", "best_val_acc") for r in recs])
+        tm, ts = _ms([x for x in to90 if x is not None])
+        stats[opt] = dict(recs=recs, f1m=f1m, f1s=f1s, am=am, as_=a_s, tm=tm, ts=ts, n90=len([x for x in to90 if x is not None]),
+                          time=_ms([r.get("total_train_time_sec") for r in recs])[0])
+    best_opt = max(stats, key=lambda o: stats[o]["f1m"]) if stats else None
+    rows = []
+    for opt, v in stats.items():
+        first = v["recs"][0] if v["recs"] else None
+        real = ""
+        if best_opt and opt != best_opt:
+            b = stats[best_opt]
+            real = "yes" if is_real_difference(b["f1m"], b["f1s"] or 0.0, v["f1m"], v["f1s"] or 0.0) else "no (within seed spread)"
+        test_rid = selection["test_run_id"] if (selection and selection.get("winner") == opt) else None
+        trec = runs.get(test_rid) if test_rid else None
+        note = "" if v["n90"] == len(v["recs"]) else f"steps_to_90pct available for {v['n90']}/{len(v['recs'])} seeds"
+        rows.append([opt_cfg["optimisers"][opt]["label"], _setting_text(first) if first else "", len(v["recs"]), _blank(v["am"]), _blank(v["as_"]),
+                     _blank(v["f1m"]), _blank(v["f1s"]), _blank(v["tm"]), _blank(v["ts"]), _blank(v["time"]),
+                     "Yes" if opt == best_opt else "", real, _blank(test_rid),
+                     _blank(trec.get("test_acc") if trec else None), _blank(trec.get("test_macro_f1") if trec else None), note])
+    return T22S_HEADER, rows
+
+
 # ------------------------------------------------------------------------------------- writing
 def write_csv(path: str, header: list, rows: list) -> None:
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
@@ -211,16 +303,24 @@ def write_csv(path: str, header: list, rows: list) -> None:
 
 
 def build_all(runs_dir="results/runs", profiles_dir="results/profiles", selection_path="results/selection_classifiers.json",
-              out_dir="results/tables", cfg_path="configs/m2/classifiers.yaml") -> list:
+              out_dir="results/tables", cfg_path="configs/m2/classifiers.yaml", opt_cfg_path="configs/m2/optimisers.yaml",
+              opt_state_dir="results/optim_state", opt_selection_path="results/selection_optimisers.json") -> list:
     runs, profiles = load_runs(runs_dir), load_profiles(profiles_dir)
     selection = load_selection(selection_path) if os.path.exists(selection_path) else None
     cfg = load_classifier_config(cfg_path)
-    written = []
-    for name, (header, rows) in {
+    tables = {
         "table_2_1_classifiers.csv": build_table_2_1(runs, profiles, selection, cfg),
         "table_2_1_trials.csv": build_table_2_1_trials(runs, selection, cfg),
         "table_2_6_cost.csv": build_table_2_6(runs, profiles, selection, cfg),
-    }.items():
+    }
+    if os.path.exists(opt_cfg_path) and any(k.startswith("m2_opt_") for k in runs):   # Step 2 has started
+        from src.optim_study import load_optimiser_config, load_selection_optimisers
+        opt_cfg = load_optimiser_config(opt_cfg_path)
+        tables["table_2_2_optimisers.csv"] = build_table_2_2(runs, opt_cfg, opt_state_dir)
+        sel_opt = load_selection_optimisers(opt_selection_path) if os.path.exists(opt_selection_path) else None
+        tables["table_2_2_summary.csv"] = build_table_2_2_summary(runs, opt_cfg, opt_state_dir, sel_opt)
+    written = []
+    for name, (header, rows) in tables.items():
         path = os.path.join(out_dir, name)
         write_csv(path, header, rows)
         written.append(path)
@@ -234,8 +334,11 @@ def main(argv=None):
     ap.add_argument("--selection", default="results/selection_classifiers.json")
     ap.add_argument("--out", default="results/tables")
     ap.add_argument("--config", default="configs/m2/classifiers.yaml")
+    ap.add_argument("--opt-config", default="configs/m2/optimisers.yaml")
+    ap.add_argument("--opt-state", default="results/optim_state")
+    ap.add_argument("--opt-selection", default="results/selection_optimisers.json")
     a = ap.parse_args(argv)
-    for p in build_all(a.runs, a.profiles, a.selection, a.out, a.config):
+    for p in build_all(a.runs, a.profiles, a.selection, a.out, a.config, a.opt_config, a.opt_state, a.opt_selection):
         print("wrote", p)
 
 
