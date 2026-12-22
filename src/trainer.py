@@ -26,6 +26,7 @@ import torch.nn.functional as F
 from src.data import StepBatcher, iter_eval
 from src.models.registry import build_model
 from src.profiling import count_params
+from src.optim_adamw_scratch import AdamWScratch
 from src.run_logger import RunRecord, get_git_hash, steps_to_fraction
 
 
@@ -83,7 +84,7 @@ def evaluate_model(model, x, y, device, batch_size=500, amp=False, n_classes=10)
 
 # ------------------------------------------------------------------------------ optim/schedule
 def build_optimizer(opt_spec: dict, groups: list):
-    """opt_spec: {"name": sgd|rmsprop|adam|adamw|nadam, "lr": base_lr, ...extra kwargs}.
+    """opt_spec: {"name": sgd|rmsprop|adam|adamw|adamw_scratch|nadam, "lr": base_lr, ...extra kwargs}.
 
     groups: [{"params": [...], "lr_scale": s, "no_decay": bool}, ...]; the group lr is base_lr * s and a
     no_decay group gets weight_decay=0 whatever the optimiser setting. Everything not
@@ -105,7 +106,8 @@ def build_optimizer(opt_spec: dict, groups: list):
         kw.setdefault("momentum", 0.9)
         return torch.optim.SGD(pg, lr=lr, nesterov=True, **kw)
     table = {"rmsprop": torch.optim.RMSprop, "adam": torch.optim.Adam,
-             "adamw": torch.optim.AdamW, "nadam": torch.optim.NAdam}
+             "adamw": torch.optim.AdamW, "nadam": torch.optim.NAdam,
+             "adamw_scratch": AdamWScratch}  # from-scratch AdamW (src/optim_adamw_scratch.py), used in the optimiser study
     if name not in table:
         raise ValueError(f"unknown optimiser '{name}'")
     return table[name](pg, lr=lr, **kw)
