@@ -1,0 +1,34 @@
+{
+  "optimiser": "nadam",
+  "stage1": {
+    "locked_utc": "2026-12-23T01:47:29.917823+00:00",
+    "commit_hash": "00c50f7",
+    "best_run_id": "m2_opt_nadam_lr3",
+    "best_lr": 0.003,
+    "scores": {
+      "m2_opt_nadam_lr1": 0.816663,
+      "m2_opt_nadam_lr2": 0.865154,
+      "m2_opt_nadam_lr3": 0.870623,
+      "m2_opt_nadam_lr4": 0.868553,
+      "m2_opt_nadam_lr5": 0.861912
+    }
+  },
+  "best_setting": {
+    "locked_utc": "2026-12-23T02:03:03.876772+00:00",
+    "commit_hash": "00c50f7",
+    "run_id": "m2_opt_nadam_s2b",
+    "lr": 0.003,
+    "key": "beta2",
+    "value": 0.9999,
+    "stage": "stage2",
+    "scores": {
+      "m2_opt_nadam_lr1": 0.816663,
+      "m2_opt_nadam_lr2": 0.865154,
+      "m2_opt_nadam_lr3": 0.870623,
+      "m2_opt_nadam_lr4": 0.868553,
+      "m2_opt_nadam_lr5": 0.861912,
+      "m2_opt_nadam_s2a": 0.866631,
+      "m2_opt_nadam_s2b": 0.87203
+    }
+  }
+}

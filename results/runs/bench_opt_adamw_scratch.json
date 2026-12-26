@@ -1,0 +1,87 @@
+{
+  "run_id": "bench_opt_adamw_scratch",
+  "member": "Mahmoud Atef Mohamed",
+  "commit_hash": "00c50f7",
+  "config": {
+    "model": {
+      "name": "resnet18_64",
+      "kwargs": {
+        "width": 32,
+        "mean": [
+          0.35008546710014343,
+          0.35008546710014343,
+          0.35008546710014343
+        ],
+        "std": [
+          0.27409180998802185,
+          0.25226029753685,
+          0.24964843690395355
+        ]
+      }
+    },
+    "optimizer": {
+      "name": "adamw_scratch",
+      "lr": 0.003,
+      "weight_decay": 0.01
+    },
+    "train_cfg": {
+      "max_steps": 5460,
+      "batch_size": 128,
+      "eval_every": 91,
+      "patience": 15,
+      "warmup_frac": 0.05,
+      "amp": true,
+      "grad_clip": null,
+      "ckpt_every_evals": 3,
+      "n_classes": 10,
+      "channels_last": false
+    },
+    "augment": true,
+    "n_train": 11700,
+    "n_val": 1300,
+    "n_test": 500,
+    "label_pct": 100,
+    "family": "resnet18",
+    "trial": "adamw_stage1",
+    "study": "optimiser",
+    "optimiser": "adamw",
+    "stage": "stage1",
+    "lr": 0.003,
+    "sweep_key": null,
+    "sweep_value": null
+  },
+  "seed": 42,
+  "gpu": "Tesla T4",
+  "total_train_time_sec": 84.953,
+  "peak_gpu_mb": 2568.43,
+  "params": 2797610,
+  "infer_ms_per_img": null,
+  "best_val_acc": 40.5385,
+  "best_val_macro_f1": 0.374636,
+  "test_acc": null,
+  "test_macro_f1": null,
+  "steps_to_90pct_val_acc": null,
+  "status": "benchmark",
+  "failure_notes": "",
+  "val_history": [
+    {
+      "step": 91,
+      "val_acc": 39.3077,
+      "val_macro_f1": 0.374636,
+      "val_loss": 1.78375,
+      "train_loss": 2.08651
+    },
+    {
+      "step": 182,
+      "val_acc": 40.5385,
+      "val_macro_f1": 0.369284,
+      "val_loss": 1.82768,
+      "train_loss": 1.61514
+    }
+  ],
+  "timestamp_utc": "2026-12-22T23:17:59.173284+00:00",
+  "skipped_updates": 1,
+  "params_trainable": 2797610,
+  "s_per_step": 0.1401,
+  "projected_min_for_max_steps": 12.7492
+}

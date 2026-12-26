@@ -1,0 +1,34 @@
+{
+  "optimiser": "adamw",
+  "stage1": {
+    "locked_utc": "2026-12-23T00:37:09.844470+00:00",
+    "commit_hash": "00c50f7",
+    "best_run_id": "m2_opt_adamw_lr3",
+    "best_lr": 0.003,
+    "scores": {
+      "m2_opt_adamw_lr1": 0.814379,
+      "m2_opt_adamw_lr2": 0.858007,
+      "m2_opt_adamw_lr3": 0.867438,
+      "m2_opt_adamw_lr4": 0.865396,
+      "m2_opt_adamw_lr5": 0.867418
+    }
+  },
+  "best_setting": {
+    "locked_utc": "2026-12-23T00:53:01.846940+00:00",
+    "commit_hash": "00c50f7",
+    "run_id": "m2_opt_adamw_s2b",
+    "lr": 0.003,
+    "key": "weight_decay",
+    "value": 0.1,
+    "stage": "stage2",
+    "scores": {
+      "m2_opt_adamw_lr1": 0.814379,
+      "m2_opt_adamw_lr2": 0.858007,
+      "m2_opt_adamw_lr3": 0.867438,
+      "m2_opt_adamw_lr4": 0.865396,
+      "m2_opt_adamw_lr5": 0.867418,
+      "m2_opt_adamw_s2a": 0.862166,
+      "m2_opt_adamw_s2b": 0.878916
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "optimiser": "rmsprop",
+  "stage1": {
+    "locked_utc": "2026-12-22T21:44:56.818522+00:00",
+    "commit_hash": "51b8132",
+    "best_run_id": "m2_opt_rmsprop_lr4",
+    "best_lr": 0.003,
+    "scores": {
+      "m2_opt_rmsprop_lr1": 0.710913,
+      "m2_opt_rmsprop_lr2": 0.798467,
+      "m2_opt_rmsprop_lr3": 0.854678,
+      "m2_opt_rmsprop_lr4": 0.875915,
+      "m2_opt_rmsprop_lr5": 0.868066
+    }
+  },
+  "best_setting": {
+    "locked_utc": "2026-12-22T21:58:49.333308+00:00",
+    "commit_hash": "51b8132",
+    "run_id": "m2_opt_rmsprop_s2a",
+    "lr": 0.003,
+    "key": "momentum",
+    "value": 0.5,
+    "stage": "stage2",
+    "scores": {
+      "m2_opt_rmsprop_lr1": 0.710913,
+      "m2_opt_rmsprop_lr2": 0.798467,
+      "m2_opt_rmsprop_lr3": 0.854678,
+      "m2_opt_rmsprop_lr4": 0.875915,
+      "m2_opt_rmsprop_lr5": 0.868066,
+      "m2_opt_rmsprop_s2a": 0.876537,
+      "m2_opt_rmsprop_s2b": 0.856515
+    }
+  }
+}

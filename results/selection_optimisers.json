@@ -1,0 +1,72 @@
+{
+  "locked_utc": "2026-12-26T11:22:32.752658+00:00",
+  "commit_hash": "00c50f7",
+  "criterion": "highest mean VAL macro-F1 over the 3 seeds of each optimiser's best setting; TEST once, for that setting's best seed (by VAL macro-F1)",
+  "winner": "adamw",
+  "optimisers": {
+    "sgd": {
+      "run_ids": [
+        "m2_opt_sgd_lr4",
+        "m2_opt_sgd_best_s43",
+        "m2_opt_sgd_best_s44"
+      ],
+      "n_completed": 3,
+      "mean_val_macro_f1": 0.8718483333333333,
+      "std_val_macro_f1": 0.007743594535700655,
+      "mean_val_acc": 87.20513333333334,
+      "best_seed_run": "m2_opt_sgd_lr4"
+    },
+    "rmsprop": {
+      "run_ids": [
+        "m2_opt_rmsprop_s2a",
+        "m2_opt_rmsprop_best_s43",
+        "m2_opt_rmsprop_best_s44"
+      ],
+      "n_completed": 3,
+      "mean_val_macro_f1": 0.8748963333333334,
+      "std_val_macro_f1": 0.0033023024291141895,
+      "mean_val_acc": 87.48716666666667,
+      "best_seed_run": "m2_opt_rmsprop_best_s43"
+    },
+    "adam": {
+      "run_ids": [
+        "m2_opt_adam_s2b",
+        "m2_opt_adam_best_s43",
+        "m2_opt_adam_best_s44"
+      ],
+      "n_completed": 3,
+      "mean_val_macro_f1": 0.8749403333333333,
+      "std_val_macro_f1": 0.0033207049452387985,
+      "mean_val_acc": 87.51283333333333,
+      "best_seed_run": "m2_opt_adam_s2b"
+    },
+    "adamw": {
+      "run_ids": [
+        "m2_opt_adamw_s2b",
+        "m2_opt_adamw_best_s43",
+        "m2_opt_adamw_best_s44"
+      ],
+      "n_completed": 3,
+      "mean_val_macro_f1": 0.8811163333333334,
+      "std_val_macro_f1": 0.0037222447976098276,
+      "mean_val_acc": 88.1026,
+      "best_seed_run": "m2_opt_adamw_best_s44"
+    },
+    "nadam": {
+      "run_ids": [
+        "m2_opt_nadam_s2b",
+        "m2_opt_nadam_best_s43",
+        "m2_opt_nadam_best_s44"
+      ],
+      "n_completed": 3,
+      "mean_val_macro_f1": 0.874386,
+      "std_val_macro_f1": 0.003671206341245334,
+      "mean_val_acc": 87.43593333333332,
+      "best_seed_run": "m2_opt_nadam_best_s43"
+    }
+  },
+  "test_run_id": "m2_opt_adamw_best_s44",
+  "allowed_test_runs": [
+    "m2_opt_adamw_best_s44"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "optimiser": "sgd",
+  "stage1": {
+    "locked_utc": "2026-12-22T20:42:42.871649+00:00",
+    "commit_hash": "51b8132",
+    "best_run_id": "m2_opt_sgd_lr4",
+    "best_lr": 0.3,
+    "scores": {
+      "m2_opt_sgd_lr1": 0.758783,
+      "m2_opt_sgd_lr2": 0.847287,
+      "m2_opt_sgd_lr3": 0.867486,
+      "m2_opt_sgd_lr4": 0.878257,
+      "m2_opt_sgd_lr5": 0.871736
+    }
+  },
+  "best_setting": {
+    "locked_utc": "2026-12-22T20:56:25.192342+00:00",
+    "commit_hash": "51b8132",
+    "run_id": "m2_opt_sgd_lr4",
+    "lr": 0.3,
+    "key": null,
+    "value": null,
+    "stage": "stage1",
+    "scores": {
+      "m2_opt_sgd_lr1": 0.758783,
+      "m2_opt_sgd_lr2": 0.847287,
+      "m2_opt_sgd_lr3": 0.867486,
+      "m2_opt_sgd_lr4": 0.878257,
+      "m2_opt_sgd_lr5": 0.871736,
+      "m2_opt_sgd_s2a": 0.871516,
+      "m2_opt_sgd_s2b": 0.846376
+    }
+  }
+}
