@@ -1,0 +1,34 @@
+# Step 4: Generation with the M1 ConvVAE (shared config defaults for Step 5 evaluation)
+vae_checkpoint: checkpoints/vae_run3_z128_best.pt
+latent_dim: 128
+num_classes: 10
+seed: 42
+n_samples_fid: 10000
+kid_subset_size: 1000
+batch_size: 256
+active_unit_threshold: 0.01
+class_cov_method: ledoit_wolf   # ledoit_wolf | diagonal
+jitter_init: 1.0e-6
+copy_check_n_gen: 1000
+copy_check_n_real_ref: 1000
+copy_check_display: 16
+grid_samples_per_side: 8        # 64 samples in prior vs fitted figure
+class_grid_per_class: 8         # 10 x 8 class-conditional figure
+# First existing checkpoint is the primary agreement judge; optional pretrained ref is checked too
+preferred_classifiers:
+  - m2_opt_adamw_best_s44
+  - m2_adv_resnet18_t3
+optional_ref_classifier: m2_pretrained_r18_100pct
+torch_fidelity_version: "0.3.0"
+# Fallback label map ONLY used if t40_dataset.npz lacks class_names/wnids
+fallback_class_names:
+  - bulbul
+  - crayfish
+  - basset
+  - beagle
+  - patas
+  - binder
+  - football helmet
+  - lens cap
+  - triumphal arch
+  - hip
