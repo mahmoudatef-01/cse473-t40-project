@@ -1,0 +1,124 @@
+{
+  "global": {
+    "jitter": 0.0,
+    "cond": 2384.894861079528,
+    "min_eig": 0.001267550861615996,
+    "max_eig": 3.0229755360249166,
+    "n_samples": 11700,
+    "latent_dim": 128,
+    "method": "empirical_cholesky",
+    "source_split": "train"
+  },
+  "classes": {
+    "0": {
+      "jitter": 0.0,
+      "shrinkage": 0.16882940329090423,
+      "cond": 31.001427289320965,
+      "min_eig": 0.08503853592053331,
+      "max_eig": 2.6363159881307228,
+      "n_samples": 1170,
+      "latent_dim": 128,
+      "method": "ledoit_wolf",
+      "source_split": "train"
+    },
+    "1": {
+      "jitter": 0.0,
+      "shrinkage": 0.15648402576626388,
+      "cond": 31.022691935990046,
+      "min_eig": 0.08062565156096937,
+      "max_eig": 2.501224750514428,
+      "n_samples": 1170,
+      "latent_dim": 128,
+      "method": "ledoit_wolf",
+      "source_split": "train"
+    },
+    "2": {
+      "jitter": 0.0,
+      "shrinkage": 0.1789047514963721,
+      "cond": 19.362606715694287,
+      "min_eig": 0.11196853965836726,
+      "max_eig": 2.168002797935584,
+      "n_samples": 1170,
+      "latent_dim": 128,
+      "method": "ledoit_wolf",
+      "source_split": "train"
+    },
+    "3": {
+      "jitter": 0.0,
+      "shrinkage": 0.17830284398799562,
+      "cond": 19.69819238034104,
+      "min_eig": 0.1063157127635151,
+      "max_eig": 2.0942273630688,
+      "n_samples": 1170,
+      "latent_dim": 128,
+      "method": "ledoit_wolf",
+      "source_split": "train"
+    },
+    "4": {
+      "jitter": 0.0,
+      "shrinkage": 0.18325336516471455,
+      "cond": 20.30268605947078,
+      "min_eig": 0.0839740634450325,
+      "max_eig": 1.7048990472625762,
+      "n_samples": 1170,
+      "latent_dim": 128,
+      "method": "ledoit_wolf",
+      "source_split": "train"
+    },
+    "5": {
+      "jitter": 0.0,
+      "shrinkage": 0.09560334394525986,
+      "cond": 82.70930815030603,
+      "min_eig": 0.06555913709524908,
+      "max_eig": 5.4223508720791145,
+      "n_samples": 1170,
+      "latent_dim": 128,
+      "method": "ledoit_wolf",
+      "source_split": "train"
+    },
+    "6": {
+      "jitter": 0.0,
+      "shrinkage": 0.19997374205169086,
+      "cond": 19.26344359288633,
+      "min_eig": 0.13647662721825915,
+      "max_eig": 2.62900981016631,
+      "n_samples": 1170,
+      "latent_dim": 128,
+      "method": "ledoit_wolf",
+      "source_split": "train"
+    },
+    "7": {
+      "jitter": 0.0,
+      "shrinkage": 0.11973081393742926,
+      "cond": 48.59236412030961,
+      "min_eig": 0.0763475247619529,
+      "max_eig": 3.70990672291717,
+      "n_samples": 1170,
+      "latent_dim": 128,
+      "method": "ledoit_wolf",
+      "source_split": "train"
+    },
+    "8": {
+      "jitter": 0.0,
+      "shrinkage": 0.11807455371655752,
+      "cond": 45.045888589304454,
+      "min_eig": 0.06553341774882143,
+      "max_eig": 2.9520110347897575,
+      "n_samples": 1170,
+      "latent_dim": 128,
+      "method": "ledoit_wolf",
+      "source_split": "train"
+    },
+    "9": {
+      "jitter": 0.0,
+      "shrinkage": 0.16298044717149943,
+      "cond": 32.4592296734741,
+      "min_eig": 0.08258866346551719,
+      "max_eig": 2.6807643958524814,
+      "n_samples": 1170,
+      "latent_dim": 128,
+      "method": "ledoit_wolf",
+      "source_split": "train"
+    }
+  }
+}

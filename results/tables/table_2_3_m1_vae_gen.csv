@@ -1,0 +1,4 @@
+Model,Sampling,N_Gen,FID_vs_TRAIN,KID_Mean,KID_Std,Classifier_Agreement_Pct,Pred_Norm_Entropy,Val_Recon_MSE,Val_Recon_PSNR_dB,Active_Units_Train,NN_L2_Min,NN_L2_Median,Torch_Fidelity_Version,Notes
+M1 ConvVAE (vae_run3_z128_best.pt),"Standard Prior N(0, I)",10000,223.3551,0.195975,0.00228,,0.3776,0.01491,18.27,128,12.532,18.325,0.3.0,judge=m2_opt_adamw_best_s44
+M1 ConvVAE (vae_run3_z128_best.pt),Global Fitted Gaussian (Cholesky),10000,224.8183,0.190423,0.001625,,0.489,0.01491,18.27,128,10.523,17.663,0.3.0,judge=m2_opt_adamw_best_s44
+M1 ConvVAE (vae_run3_z128_best.pt),Class-Conditional Gaussians (Ledoit-Wolf),10000,223.8923,0.186757,0.002042,18.43,0.4902,0.01491,18.27,128,10.145,15.296,0.3.0,judge=m2_opt_adamw_best_s44
