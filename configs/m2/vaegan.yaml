@@ -1,0 +1,38 @@
+# Steps 4 and 5 (Milestone 2 slides). Design: docs/design/2026-12-28-vaegan-and-synthetic.md
+
+vaegan:
+  shared:
+    latent_dim: 128
+    max_steps: 9100        # 100 epochs of 91 full batches
+    batch_size: 128
+    lr_vae: 1.0e-4         # encoder and decoder start from trained weights
+    beta_kl: 1.0           # as in vae_run3_z128
+    log_every: 91
+    fid_every: 910         # FID during training
+    ckpt_every: 455
+    n_fid_train: 2048      # generated images per FID point during training
+    max_recon_mse: 0.0224  # 1.5 x the VAL MSE of vae_run3_z128 (0.01491)
+  runs:
+    # no stabiliser at all: the baseline that shows what the stabilisers are for
+    m2_vaegan_naive: {lambda_adv: 30.0, lambda_fm: 0.0, lr_d: 1.0e-4, spectral_norm: false, real_label: 1.0, ramp_frac: 0.0}
+    # stabilised; lambda_fm = 10 x lambda_adv
+    m2_vaegan_a10:  {lambda_adv: 10.0, lambda_fm: 100.0, lr_d: 4.0e-4, spectral_norm: true, real_label: 0.9, ramp_frac: 0.1}
+    m2_vaegan_a30:  {lambda_adv: 30.0, lambda_fm: 300.0, lr_d: 4.0e-4, spectral_norm: true, real_label: 0.9, ramp_frac: 0.1}
+    m2_vaegan_a100: {lambda_adv: 100.0, lambda_fm: 1000.0, lr_d: 4.0e-4, spectral_norm: true, real_label: 0.9, ramp_frac: 0.1}
+  seed: 42
+
+compare:
+  n_fid: 5000              # generated images for Table 2.3, the same for both models
+  seed: 42
+  class_cov_method: ledoit_wolf   # 1,170 codes per class for 128 dimensions
+  judge: m2_opt_adamw_best_s44    # best classifier of the optimiser study
+  copy_check_n: 1000
+  torch_fidelity_version: "0.3.0"
+
+synthetic:
+  run_id_prefix: m2_syn
+  optimiser: adamw         # locked winner of the optimiser study
+  label_pct: 10
+  ratios: [0, 1]
+  seeds: [42, 43, 44]
+  class_cov_method: diagonal      # 117 codes per class cannot support a full covariance

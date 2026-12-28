@@ -128,9 +128,48 @@ def compute_fid_kid(
     }
 
 
+def _matrix_sqrt(cov: torch.Tensor) -> torch.Tensor:
+    w, v = torch.linalg.eigh(cov)
+    return (v * w.clamp_min(0).sqrt()) @ v.T
+
+
+def frechet_distance(feat: torch.Tensor, mean_ref: torch.Tensor, cov_ref: torch.Tensor, root_ref: torch.Tensor) -> float:
+    """|m - m_ref|^2 + tr(C) + tr(C_ref) - 2 tr((C C_ref)^(1/2)), in float64.
+
+    The last trace is taken from the symmetric matrix R C R with R = C_ref^(1/2), which has the same
+    eigenvalues as C C_ref and needs no general matrix square root.
+    """
+    f = feat.double()
+    cov = torch.cov(f.T)
+    cross = torch.linalg.eigvalsh(root_ref @ cov @ root_ref).clamp_min(0).sqrt().sum()
+    return float(((f.mean(0) - mean_ref) ** 2).sum() + cov.trace() + cov_ref.trace() - 2 * cross)
+
+
+def make_fid_fn(train_x_uint8: torch.Tensor, cuda: bool = True, batch_size: int = 128):
+    """fid(images_uint8) -> FID against all TRAIN images.
+
+    The 2,048 Inception features come from torch-fidelity 0.3.0. The distance is computed here because
+    that version cannot read its own cache with torch >= 2.6 and fails with recent scipy versions; the
+    result agrees with the library. The TRAIN statistics are computed once and kept in memory.
+    """
+    from torch_fidelity.utils import create_feature_extractor
+
+    dev = torch.device("cuda" if cuda else "cpu")
+    inception = create_feature_extractor("inception-v3-compat", ["2048"], cuda=cuda, verbose=False)
+
+    @torch.no_grad()
+    def features(x: torch.Tensor) -> torch.Tensor:
+        return torch.cat([inception(x[i:i + batch_size].to(dev))[0].double() for i in range(0, len(x), batch_size)])
+
+    real = features(train_x_uint8)
+    mean_ref, cov_ref = real.mean(0), torch.cov(real.T)
+    root_ref = _matrix_sqrt(cov_ref)
+    return lambda x_uint8: frechet_distance(features(x_uint8), mean_ref, cov_ref, root_ref)
+
+
 def load_m2_classifier_from_ckpt(ckpt_path: str, device: torch.device) -> Tuple[torch.nn.Module, Dict]:
     """Rebuild a registered Milestone 2 classifier directly from its checkpoint metadata."""
-    from src.models.registry import _REGISTRY
+    from src.models.registry import build_model
 
     ckpt = torch.load(ckpt_path, map_location=device, weights_only=False)
     if not isinstance(ckpt, dict):
@@ -150,12 +189,7 @@ def load_m2_classifier_from_ckpt(ckpt_path: str, device: torch.device) -> Tuple[
             f"Could not find state_dict in checkpoint {ckpt_path}. Available keys: {list(ckpt.keys())}"
         )
 
-    name = spec["name"]
-    kwargs = spec.get("kwargs", {})
-    if name not in _REGISTRY:
-        raise KeyError(f"Model '{name}' not found in src.models.registry._REGISTRY: {sorted(_REGISTRY.keys())}")
-
-    model = _REGISTRY[name](**kwargs).to(device)
+    model = build_model(spec, load_init=False).to(device)
     model.load_state_dict(state)
     model.eval()
     return model, spec

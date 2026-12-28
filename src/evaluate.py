@@ -64,11 +64,11 @@ def evaluate_checkpoint(checkpoint: str, split: str, npz: str, device="cpu") -> 
         model = build_model(ck["spec"], load_init=False)
         model.load_state_dict(ck["model_state_dict"])
         kind = "m2"
-    elif str(cfg.get("run_id", "")).startswith("vae_"):
+    elif str(cfg.get("run_id", "")).startswith(("vae_", "m2_vaegan_")):
         model = ConvVAE(latent_dim=int(cfg["latent_dim"]))
         model.load_state_dict(ck["model_state_dict"])
         model.to(device)
-        return {"checkpoint": os.path.basename(checkpoint), "kind": "m1_vae", "split": split, **_eval_vae(model, x, device)}
+        return {"checkpoint": os.path.basename(checkpoint), "kind": "m1_vae" if cfg["run_id"].startswith("vae_") else "m2_vaegan", "split": split, **_eval_vae(model, x, device)}
     elif str(cfg.get("run_id", "")).startswith("cls_"):
         model = DownstreamClassifier(latent_dim=int(ck["latent_dim"]), freeze_encoder=(cfg.get("regime") == "frozen"))
         model.load_state_dict(ck["model_state_dict"])
