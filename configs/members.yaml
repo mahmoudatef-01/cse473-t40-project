@@ -1,0 +1,11 @@
+# Every name and email each member commits with. src/git_contrib.py maps commits to members by email.
+# Add the other members with their real commit emails before the report is built.
+Mahmoud Atef Mohamed:
+  github: mahmoudatef-01
+  emails:
+    - 238755639+mahmoudatef-01@users.noreply.github.com
+    - mahmoudatef127@gmail.com
+Mohamed Samy:
+  github: Mohamed5amy
+  emails:
+    - mohameddiv58@gmail.com

@@ -1,109 +1,94 @@
-\# CSE473: Computational Intelligence — Team T40
+# CSE473 Computational Intelligence: Team T40
 
+Learning ImageNet representations with variational autoencoders and GANs, on ten ILSVRC-2012 classes at 64×64.
+Faculty of Engineering, Ain Shams University, Fall 2026.
 
+| Label | WordNet ID | Class | Label | WordNet ID | Class |
+|---|---|---|---|---|---|
+| 0 | n01560419 | bulbul | 5 | n02840245 | binder |
+| 1 | n01985128 | crayfish | 6 | n03379051 | football helmet |
+| 2 | n02088238 | basset | 7 | n03657121 | lens cap |
+| 3 | n02088364 | beagle | 8 | n04486054 | triumphal arch |
+| 4 | n02486261 | patas | 9 | n12620546 | hip |
 
-Learning ImageNet Representations with Variational Autoencoders and GANs on Team T40's 10 assigned ILSVRC-2012 classes.
+## What is where
 
+| Folder | Content |
+|---|---|
+| `src/` | dataset builder, models, training, evaluation, tables and figures |
+| `tests/` | unit tests; they run on a CPU with small made-up data |
+| `configs/` | study settings (`m2/*.yaml`), split index files (`splits/`), team members (`members.yaml`) |
+| `results/` | predictions, one JSON per training run (`runs/`), tables, figures, `checkpoints.csv` |
+| `notebooks/` | the Kaggle and Colab notebooks that ran the experiments |
+| `report/` | the milestone reports |
 
+Images and model weights are not in the repository. They are in the team's Google Drive folder `CSE473_T40`:
+`t40_dataset.npz`, `checkpoints/` (Milestone 1) and `checkpoints_m2/` (Milestone 2).
+`results/checkpoints.csv` lists every checkpoint with its SHA-256.
 
-\## Repository Structure
-
-\* `src/` — Dataset builder, VAE, classifiers, evaluation scripts, and run logger
-
-\* `tests/` — Unit tests for data shapes, determinism, and model forward passes
-
-\* `configs/` — Hyperparameter configurations and deterministic split index files
-
-\* `results/` — CSV tables, figures, `checkpoints.csv`, `predictions.md`, and `runs/\*.json`
-
-\* `notebooks/` — Google Colab / Kaggle execution notebooks
-
-\* `report/` — Final Milestone 1 and Milestone 2 PDF reports
-
-
-
-\## Rebuilding the Dataset
-
-\*(To be populated with the exact `src/build\_dataset.py` command in Phase 1.)\*
-
-
-
-\## Reproducing Results
-
-\*(To be populated with the exact evaluation command in Phase 4.)\*
-## Rebuilding the Dataset
-
-Team T40's 10 classes (`n01560419`, `n01985128`, `n02088238`, `n02088364`, `n02486261`, `n02840245`, `n03379051`, `n03657121`, `n04486054`, `n12620546`) are extracted deterministically (`seed=42`) from ILSVRC-2012:
-
-\* \*\*Preprocessing:\*\* Non-RGB images (`L`, `CMYK`, `P`, `RGBA`) converted to 3-channel `RGB`, center-cropped to a square (`min(W, H)`), and resized to `64x64` via Bicubic interpolation.
-
-\* \*\*Splits:\*\* Stratified 90% `TRAIN` / 10% `VAL` from training folders (`seed=42`), 500 official validation images as `TEST`, plus a fixed-seed stratified 10% subset of `TRAIN` (`configs/splits/train\_10pct\_idx.csv`).
-
-
+## Install and test
 
 ```bash
+pip install torch torchvision numpy scikit-learn matplotlib pandas pyyaml pillow pytest torch-fidelity==0.3.0
+python -m pytest -q
+```
 
-python src/build\_dataset.py \\
+## Rebuild the dataset from the raw ImageNet files
 
-&#x20; --train\_dir /kaggle/input/imagenet-object-localization-challenge/ILSVRC/Data/CLS-LOC/train \\
+Accept the ImageNet terms first, then run this where the raw files are, for example in a Kaggle notebook with the
+competition data attached (`notebooks/01-build-t40-dataset.ipynb`):
 
-&#x20; --val\_dir /kaggle/input/imagenet-object-localization-challenge/ILSVRC/Data/CLS-LOC/val \\
-
-&#x20; --val\_solution\_csv /kaggle/input/imagenet-object-localization-challenge/LOC\_val\_solution.csv \\
-
-&#x20; --out\_npz data/t40\_dataset.npz \\
-
-&#x20; --seed 42
-
-# CSE473: Computational Intelligence — Team T40 Project
-
-**Repository:** `https://github.com/mahmoudatef-01/cse473-t40-project`  
-**Institution:** Faculty of Engineering, Ain Shams University (Fall 2026)  
-**Team T40 Assigned Classes (10):** `bulbul` (`n01560419`), `crayfish` (`n01985128`), `basset` (`n02088238`), `beagle` (`n02088364`), `patas` (`n02486261`), `binder` (`n02840245`), `football helmet` (`n03379051`), `lens cap` (`n03657121`), `triumphal arch` (`n04486054`), `hip` (`n12620546`).
-
----
-
-## Repository Structure
-* `src/`: Deterministic dataset builder (`build_dataset.py`), Conv-VAE architecture & training (`vae.py`, `train_vae.py`), downstream classifiers (`classifier.py`, `train_classifier.py`), and JSON run logger (`run_logger.py`).
-* `tests/`: Unit tests verifying dataset determinism (`test_dataset.py`), Conv-VAE shapes/KL (`test_vae.py`), and frozen/fine-tuned classifier gradients (`test_classifier.py`).
-* `configs/splits/`: Immutable CSV split indices (`train_idx.csv`, `val_idx.csv`, `test_idx.csv`, `train_10pct_idx.csv`).
-* `results/`: Pre-experiment predictions (`predictions.md`), SHA-256 model ledger (`checkpoints.csv`), Tables 1.1–1.3 (`*.csv`), Figures 1–6 (`*.png`), and per-run JSON logs (`results/runs/*.json`).
-* `notebooks/`: Executed Kaggle and Google Colab notebooks (`01-build-t40-dataset.ipynb`, `02_train_conv_vae.ipynb`, `03_train_classifiers.ipynb`).
-* `report/`: Milestone 1 LaTeX source (`milestone1_report.tex`) and compiled PDF (`milestone1_report.pdf`).
-
----
-
-## External Storage (Google Drive)
-Large binary artifacts are excluded from Git via `.gitignore` and hosted in the shared team folder `GoogleDrive/CSE473_T40/`:
-* **Dataset Archive:** `CSE473_T40/t40_dataset.npz` (~158 MB, $64 \times 64 \times 3$ `uint8` arrays + `TRAIN`-only normalization stats).
-* **Model Checkpoints:** `CSE473_T40/checkpoints/*.pt` (verified via SHA-256 digests in `results/checkpoints.csv`).
-
----
-
-## Reproducing Milestone 1 (`seed=42`)
-
-### 1. Run Unit Tests
 ```bash
-python -m tests.test_dataset
-python -m tests.test_vae
-python -m tests.test_classifier
 python src/build_dataset.py \
   --train_dir /kaggle/input/imagenet-object-localization-challenge/ILSVRC/Data/CLS-LOC/train \
   --val_dir /kaggle/input/imagenet-object-localization-challenge/ILSVRC/Data/CLS-LOC/val \
   --val_solution_csv /kaggle/input/imagenet-object-localization-challenge/LOC_val_solution.csv \
-  --out_npz data/t40_dataset.npz \
-  --seed 42
-from src.train_vae import run_all_phase2_experiments
-run_all_phase2_experiments(
-    npz_path="/content/drive/MyDrive/CSE473_T40/t40_dataset.npz",
-    checkpoints_dir="/content/drive/MyDrive/CSE473_T40/checkpoints",
-    seed=42,
-)
+  --out_npz data/t40_dataset.npz --seed 42
+```
 
-from src.train_classifier import run_all_phase3_experiments
-run_all_phase3_experiments(
-    npz_path="/content/drive/MyDrive/CSE473_T40/t40_dataset.npz",
-    pretrained_vae_ckpt="/content/drive/MyDrive/CSE473_T40/checkpoints/vae_run3_z128_best.pt",
-    checkpoints_dir="/content/drive/MyDrive/CSE473_T40/checkpoints",
-    seed=42,
-)
+Every image is converted to RGB, cropped to its central square, and resized to 64×64 (bicubic). The result is TRAIN 11,700,
+VAL 1,300 and TEST 500 images. The splits in `configs/splits/` are fixed.
+
+Known limitation: the stored `train_mean` is 0.350 for all three channels. It was summed in float32, which stops growing at
+2^24. Every classifier uses the same constants, so comparisons are fair, but they are not the true channel means.
+
+## Reproduce a table
+
+All tables are generated from the run records, without a GPU:
+
+```bash
+python -m src.build_tables        # results/tables/*.csv
+python -m src.plot_m2             # curves and bar charts
+python -m src.plot_architectures  # block diagrams
+python -m src.plot_optimisers     # learning-rate sweep
+```
+
+To check one number of a table from its checkpoint:
+
+```bash
+python -m src.evaluate --checkpoint <drive>/checkpoints_m2/m2_adv_resnet18_t3/best.pt --split val \
+  --npz <drive>/t40_dataset.npz --verify-sha results/checkpoints.csv
+```
+
+To check that the files on Drive are the models of the run records:
+
+```bash
+python -m src.check_checkpoints --ckpt-dir <drive>/checkpoints_m2 --runs <drive>/results/runs
+```
+
+## Milestone 2 notebooks (Google Colab, T4)
+
+| Notebook | Step |
+|---|---|
+| `04_backfill.ipynb` | linear probe, Milestone 1 classifiers under the common protocol, pretrained reference |
+| `05_classifiers.ipynb` | 1: three classifiers |
+| `06_optimisers.ipynb` | 2: five optimisers |
+| `07_m1_vae_gen.ipynb` | 3: images from the Milestone 1 decoder |
+| `08_vaegan.ipynb` | checkpoint repair, 4: VAE-GAN, 5: generated images as training data |
+
+## Contribution report
+
+```bash
+python -m src.git_contrib                       # whole history
+python -m src.git_contrib --since-tag m1-final  # Milestone 2 only
+```
