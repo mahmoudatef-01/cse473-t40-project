@@ -7,7 +7,7 @@ from src.report_tables import build
 def test_generated_tables_follow_the_result_files():
     tex = build("results")
     assert r"ResNet18-64 \textbf{(selected)} & 3 & $87.6 \pm 0.5$" in tex
-    ref = next(l for l in tex.splitlines() if l.startswith("ResNet-18, ImageNet"))
+    ref = next(l for l in tex.splitlines() if l.startswith("Pretrained ResNet-18"))
     assert ref.count("--") == 2                                             # VAL scores of the pretrained reference are not shown
     assert tex.count(r"\begin{tabular}") == tex.count(r"\end{tabular}")
 

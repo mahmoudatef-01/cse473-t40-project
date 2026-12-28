@@ -11,6 +11,9 @@ import json
 import os
 
 PENDING = r"\pending{%s}"
+SHORT = {"Linear probe on frozen VAE (mu)": "Linear probe (M1)", "Fine-tuned VAE encoder": "Fine-tuned encoder (M1)",
+         "Supervised baseline (M1 encoder, random init)": "Supervised baseline (M1)",
+         "ResNet-18, ImageNet-1k weights, 224x224 input": "Pretrained ResNet-18", "AdamW (from scratch)": "AdamW (ours)"}
 
 
 def esc(s) -> str:
@@ -47,10 +50,10 @@ def table_21(rows: list) -> str:
             body.append(None)
         group = r["Group"]
         ref = r["Group"].startswith("Pretrained")                 # it saw the VAL images: compared on TEST only
-        body.append([esc(r["Model"]) + (r" \textbf{(selected)}" if r["Chosen"] else ""), r["N_Seeds"],
+        body.append([esc(SHORT.get(r["Model"], r["Model"])) + (r" \textbf{(selected)}" if r["Chosen"] else ""), r["N_Seeds"],
                      "--" if ref else pm(r, "Val_Acc", 1), "--" if ref else pm(r, "Val_MacroF1", 3), pm(r, "Test_Acc", 1), pm(r, "Test_MacroF1", 3),
                      f"{int(r['Params']) / 1e6:.2f}", f"{float(r['Train_Time_Sec_Mean']):.0f}", f"{float(r['Peak_GPU_MB']):.0f}", f"{float(r['Infer_ms_per_img']):.3f}"])
-    return table("lrccccrrrr", ["Model", "Seeds", "VAL acc. (\\%)", "VAL macro-F1", "TEST acc. (\\%)", "TEST macro-F1", "Params (M)", "Train (s)", "GPU (MB)", "ms/image"], body)
+    return table("lrccccrrrr", ["Model", "Seeds", "VAL \\%", "VAL F1", "TEST \\%", "TEST F1", "Params (M)", "Train (s)", "GPU (MB)", "ms/image"], body)
 
 
 def table_trials(rows: list) -> str:
@@ -69,10 +72,10 @@ def table_22(summary: list, runs: list) -> str:
     body = []
     for r in summary:
         sweep = [float(x["Val_Acc"]) for x in runs if x["Optimiser"] == r["Optimiser"] and x["Stage"] == "stage1" and x["Status"] == "completed"]
-        body.append([esc(r["Optimiser"]) + (r" \textbf{(best)}" if r["Best_Mean"] else ""), esc(r["Best_Setting"]), pm(r, "Val_Acc", 1), pm(r, "Val_MacroF1", 3),
+        body.append([esc(SHORT.get(r["Optimiser"], r["Optimiser"])) + (r" \textbf{(best)}" if r["Best_Mean"] else ""), esc(r["Best_Setting"]), pm(r, "Val_Acc", 1), pm(r, "Val_MacroF1", 3),
                      f"{float(r['Steps_to_90pct_Mean']):.0f}", f"{min(sweep):.1f} to {max(sweep):.1f}", f"{float(r['Train_Time_Sec_Mean']):.0f}",
                      f"{float(r['Test_Acc']):.1f} / {float(r['Test_MacroF1']):.3f}" if r["Test_Acc"] else "--"])
-    return table("llccrcrc", ["Optimiser", "Best setting", "VAL acc. (\\%)", "VAL macro-F1", "Steps to 90\\%", "VAL acc. over 5 rates", "Train (s)", "TEST acc. / F1"], body)
+    return table("llccrcrc", ["Optimiser", "Best setting", "VAL \\%", "VAL F1", "Steps to 90\\%", "VAL \\% over 5 rates", "Train (s)", "TEST \\% / F1"], body)
 
 
 def table_23(rows: list) -> str:
