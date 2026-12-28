@@ -165,7 +165,7 @@ On TEST the order of the first two changes: MobileNet scores 85.7\,\% and ResNet
 \pending{Interpretation of the table and every figure, the chosen run and why, and each failure with its run id.}
 
 \subsection{Step 5: do generated images help?}
-\textbf{Prediction} (written before any VAE-GAN run). Ratio 1 does not help: its VAL macro-F1 equals that of ratio 0 within the spread, or is up to 0.03 lower. Ratio 0 reaches 0.55 to 0.65. The reasons given were that one Gaussian per class only describes the average look of a class, that some generated images will not match their label, and that a generator trained on the same photos adds little new information.
+\textbf{Prediction} (Mohamed Samy, written before any VAE-GAN run). Adding generated images makes no difference, because they are blurry.
 \begin{table}[H]\centering\caption{ResNet18-64 at 10\,\% of the labels with and without generated images, three seeds.}\TableSynthetic\end{table}
 \fig[0.75\textwidth]{fig_2_5_synthetic_ratio.png}{Macro-F1 at ratio 0 and 1. Every dot is one seed.}
 \pending{Interpretation: do the images help, harm or change nothing, and why.}
@@ -190,7 +190,7 @@ On TEST the order of the first two changes: MobileNet scores 85.7\,\% and ResNet
 \pending{Both members check their own statement.}
 
 \section{AI-tool disclosure}
-Claude Code (Anthropic) was used in Milestone 2. In the commits of the branch \code{m2-vaegan-training} it wrote most of the code: VAE-GAN training, model comparison, the generated-image study, the checkpoint check, the contribution script, their tests, and notebook 08. It drafted the prediction for Step 5, which Mohamed Samy requested and signed. It also found the two problems described in the Protocol section and drafted this report from the recorded results.
+Claude Code (Anthropic) was used in Milestone 2. In the commits of the branch \code{m2-vaegan-training} it wrote most of the code: VAE-GAN training, model comparison, the generated-image study, the checkpoint check, the contribution script, their tests, and notebook 08. It suggested a draft of the Step 5 prediction; the committed prediction is Mohamed Samy's own answer, which it translated into English. It also found the two problems described in the Protocol section and drafted this report from the recorded results.
 \pending{Both members check this statement and add the tools they used themselves, also for writing the predictions, including for Milestone 1 and Steps 1 to 3.}
 
 \begin{thebibliography}{99}\small
