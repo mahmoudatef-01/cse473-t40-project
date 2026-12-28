@@ -1,9 +1,0 @@
-{
-  "selected_config": "hinge_b1e-3_fm10",
-  "gan_type": "hinge",
-  "beta_kl": 0.001,
-  "lambda_fm": 10.0,
-  "latent_dim": 128,
-  "ema_decay": 0.999,
-  "scheduler": "cosine"
-}
