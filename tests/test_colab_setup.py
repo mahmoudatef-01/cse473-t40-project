@@ -57,3 +57,22 @@ def test_export_zip_contains_runs_profiles_csv_and_extras(tmp_path):
     names = set(zipfile.ZipFile(z).namelist())
     assert {"results/runs/r.json", "results/profiles/p.json", "results/checkpoints.csv",
             "results/selection_classifiers.json"} <= names and "results/missing.json" not in names
+
+
+def test_empty_checkpoints_are_reported_and_not_registered(tmp_path, capsys):
+    import csv
+    import json
+
+    from src.colab_setup import empty_checkpoints, register_m2_checkpoints
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    for rid, content in (("m2_ok", b"weights"), ("m2_empty", b"")):
+        (tmp_path / "ck" / rid).mkdir(parents=True)
+        (tmp_path / "ck" / rid / "best.pt").write_bytes(content)
+        (runs / f"{rid}.json").write_text(json.dumps({"run_id": rid, "member": "tester"}))
+    assert empty_checkpoints(str(tmp_path / "ck")) == ["m2_empty"]
+    path = tmp_path / "checkpoints.csv"
+    path.write_text("checkpoint_filename,model_name,milestone,cloud_link,sha256_hash,member,commit_hash\n")
+    assert register_m2_checkpoints(str(path), str(tmp_path / "ck"), str(runs)) == 1
+    assert [r["checkpoint_filename"] for r in csv.DictReader(open(path))] == ["m2_ok/best.pt"]
+    assert "m2_empty" in capsys.readouterr().out

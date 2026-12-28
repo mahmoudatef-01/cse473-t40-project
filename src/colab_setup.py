@@ -95,6 +95,9 @@ def register_m2_checkpoints(csv_path: str, ckpt_m2: str, runs_dir: str, member: 
         jpath = os.path.join(runs_dir, f"{run_id}.json")
         if run_id.startswith("bench_") or not os.path.exists(jpath):
             continue
+        if os.path.getsize(p) == 0:
+            print(f"WARNING: {run_id}/best.pt is empty - not registered; train this run again")
+            continue
         rec = json.load(open(jpath, encoding="utf-8"))
         upsert_checkpoint_row(csv_path, {
             "checkpoint_filename": f"{run_id}/best.pt",
@@ -104,6 +107,11 @@ def register_m2_checkpoints(csv_path: str, ckpt_m2: str, runs_dir: str, member: 
             "member": rec.get("member", member), "commit_hash": rec.get("commit_hash", "")})
         n += 1
     return n
+
+
+def empty_checkpoints(ckpt_dir: str) -> list:
+    """Runs whose best.pt has 0 bytes: what a full Drive leaves behind."""
+    return [os.path.basename(os.path.dirname(p)) for p in sorted(glob.glob(f"{ckpt_dir}/*/best.pt")) if os.path.getsize(p) == 0]
 
 
 def export_zip(S, name: str, extra_files: dict = None) -> str:

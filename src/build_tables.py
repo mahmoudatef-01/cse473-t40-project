@@ -4,7 +4,8 @@
                                [--selection results/selection_classifiers.json] [--out results/tables]
 
 Tables are NEVER typed by hand. Implemented here: Table 2.1 (+ the all-trials listing),
-Table 2.2 (optimiser study: every run + per-optimiser summary) and Table 2.6. Tables 2.3-2.5 are added together with the studies that produce their data.
+Table 2.2 (optimiser study: every run + per-optimiser summary), Table 2.3 (VAE against VAE-GAN), Table 2.4 (generated
+images as training data; numbering of the Milestone 2 slides) and Table 2.6. A table is skipped until its data exists.
 
 Conventions: `*_acc` columns are percentages, F1 is in [0, 1]. Val columns describe the SELECTED
 (best VAL macro-F1) checkpoint. Std is the sample std (ddof=1) over seeds and is left blank when a
@@ -19,7 +20,7 @@ import os
 
 from src.m2_config import load_classifier_config
 from src.selection import load_selection
-from src.stats import mean_std
+from src.stats import is_real_difference, mean_std
 
 PREFIX = "m2_adv"
 FAMILY_LABEL = {"resnet18": "ResNet18-64", "mobilenetv2": "MobileNetV2-64", "vit": "ViT-Small-64"}
@@ -258,7 +259,6 @@ def build_table_2_2_summary(runs: dict, opt_cfg: dict, state_dir: str, selection
     """Per optimiser: its locked best setting over 3 seeds (mean +/- std), steps to 90%, and the one TEST run."""
     from src.optim_study import load_state, setting_run_ids
     from src.run_logger import steps_to_fraction
-    from src.stats import is_real_difference
     stats = {}
     per = _opt_runs(runs, opt_cfg)
     for opt in opt_cfg["optimisers"]:
@@ -302,9 +302,52 @@ def write_csv(path: str, header: list, rows: list) -> None:
     os.replace(tmp, path)
 
 
+# --------------------------------------------------------------------------- Tables 2.3 and 2.4
+T23_HEADER = ["Model", "Run_ID", "N_Generated", "FID_Fitted_Gaussian", "FID_Class_Conditional", "Classifier_Agreement_Pct",
+              "Val_Recon_MSE", "Diversity_vs_TRAIN", "Copy_Check_Min_L2", "Copy_Check_Median_L2", "Train_Time_Sec", "Step5_Generator", "Notes"]
+
+
+def build_table_2_3(runs: dict, metrics: dict, generator: dict) -> tuple:
+    """VAE against VAE-GAN, from the metrics file of src/generation_compare.py."""
+    rows = []
+    for name, label in (("vae", "VAE (Milestone 1)"), ("vaegan", "VAE-GAN")):
+        m, rid = metrics[name], metrics["run_ids"][name]
+        note = f"judge {metrics['judge']}" + ("; training time excludes the M1 VAE it starts from and the FID points" if name == "vaegan" else "")
+        rows.append([label, rid, m["n_generated"], m["fid_fitted"], m["fid_class_conditional"], m["agreement"]["agreement_pct"],
+                     m["val_recon_mse"], m["diversity_ratio"], round(m["copy_check"]["generated"]["min"], 3),
+                     round(m["copy_check"]["generated"]["median"], 3), _blank(_get(runs.get(rid, {}), "total_train_time_sec", "training_time_seconds")),
+                     "Yes" if generator.get("generator") == name else "", note])
+    return T23_HEADER, rows
+
+
+T24_HEADER = ["Ratio", "Run_IDs", "N_Seeds", "N_Real", "N_Generated", "Generator",
+              "Val_Acc_Mean", "Val_Acc_Std", "Val_MacroF1_Mean", "Val_MacroF1_Std",
+              "Test_Acc_Mean", "Test_Acc_Std", "Test_MacroF1_Mean", "Test_MacroF1_Std", "Real_Diff_Val_vs_Ratio0", "Real_Diff_Test_vs_Ratio0"]
+
+
+def build_table_2_4(runs: dict, prefix: str = "m2_syn") -> tuple:
+    """Ratio 0 against ratio 1 at 10 % of the labels, mean and std over the completed seeds."""
+    by_ratio = {}
+    for rid, r in sorted(runs.items()):
+        if rid.startswith(prefix + "_") and r.get("status") == "completed":
+            by_ratio.setdefault(r["config"]["ratio"], []).append((rid, r))
+    keys = ("selected_val_acc", "best_val_macro_f1", "test_acc", "test_macro_f1")
+    stats = {ratio: {k: mean_std([r[k] for _, r in rs]) for k in keys} for ratio, rs in by_ratio.items()}
+    rows = []
+    for ratio, rs in sorted(by_ratio.items()):
+        c, s = rs[0][1]["config"], stats[ratio]
+        real = ["", ""]
+        if ratio != 0 and 0 in stats:
+            real = ["yes" if is_real_difference(*s[k], *stats[0][k]) else "no (within seed spread)" for k in ("best_val_macro_f1", "test_macro_f1")]
+        rows.append([ratio, "|".join(rid for rid, _ in rs), len(rs), c["n_train"] - c["n_generated"], c["n_generated"], c["generator"] or "",
+                     *[round(v, 6) for k in keys for v in s[k]], *real])
+    return T24_HEADER, rows
+
+
 def build_all(runs_dir="results/runs", profiles_dir="results/profiles", selection_path="results/selection_classifiers.json",
               out_dir="results/tables", cfg_path="configs/m2/classifiers.yaml", opt_cfg_path="configs/m2/optimisers.yaml",
-              opt_state_dir="results/optim_state", opt_selection_path="results/selection_optimisers.json") -> list:
+              opt_state_dir="results/optim_state", opt_selection_path="results/selection_optimisers.json",
+              gen_metrics_path="results/gen_compare/metrics.json", generator_path="results/selection_generator.json") -> list:
     runs, profiles = load_runs(runs_dir), load_profiles(profiles_dir)
     selection = load_selection(selection_path) if os.path.exists(selection_path) else None
     cfg = load_classifier_config(cfg_path)
@@ -319,6 +362,16 @@ def build_all(runs_dir="results/runs", profiles_dir="results/profiles", selectio
         tables["table_2_2_optimisers.csv"] = build_table_2_2(runs, opt_cfg, opt_state_dir)
         sel_opt = load_selection_optimisers(opt_selection_path) if os.path.exists(opt_selection_path) else None
         tables["table_2_2_summary.csv"] = build_table_2_2_summary(runs, opt_cfg, opt_state_dir, sel_opt)
+    if os.path.exists(gen_metrics_path):
+        with open(gen_metrics_path, encoding="utf-8") as f:
+            metrics = json.load(f)
+        generator = {}
+        if os.path.exists(generator_path):
+            with open(generator_path, encoding="utf-8") as f:
+                generator = json.load(f)
+        tables["table_2_3_generation.csv"] = build_table_2_3(runs, metrics, generator)
+    if any(k.startswith("m2_syn_") for k in runs):
+        tables["table_2_4_synthetic.csv"] = build_table_2_4(runs)
     written = []
     for name, (header, rows) in tables.items():
         path = os.path.join(out_dir, name)
