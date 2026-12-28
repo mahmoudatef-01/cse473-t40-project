@@ -1,5 +1,7 @@
+import glob
 import json
 import os
+import shutil
 
 import pytest
 import torch
@@ -204,7 +206,12 @@ def test_table_2_2_rows_summary_and_build_all(cfg, tmp_path):
 
 
 def test_build_all_skips_table_2_2_before_step2_but_writes_it_after(cfg, tmp_path):
-    out0 = build_all("results/runs", "results/profiles", "results/selection_classifiers.json", str(tmp_path / "t0"),
+    before = tmp_path / "step1_runs"                                                    # the committed runs without Step 2
+    before.mkdir()
+    for p in glob.glob("results/runs/*.json"):
+        if not os.path.basename(p).startswith("m2_opt_"):
+            shutil.copy(p, before)
+    out0 = build_all(str(before), "results/profiles", "results/selection_classifiers.json", str(tmp_path / "t0"),
                      opt_state_dir=str(tmp_path / "nostate"))
     assert not any(os.path.basename(p).startswith("table_2_2") for p in out0)          # real Step 1 data has no optimiser runs
     runs_dir, state = str(tmp_path / "runs"), str(tmp_path / "state")

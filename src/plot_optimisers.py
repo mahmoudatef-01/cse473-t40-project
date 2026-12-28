@@ -2,7 +2,7 @@
 
     python -m src.plot_optimisers [--runs results/runs] [--state results/optim_state] [--out results/figures]
 
-fig_2_2_optimiser_lr_sweep.png    left: stage-1 VAL macro-F1 against learning rate (log axis), one line per optimiser;
+fig_2_2_optimiser_lr_sweep.png    left: stage-1 VAL accuracy against learning rate (log axis), one line per optimiser;
                                   a diverged run is drawn as a cross on the bottom edge.
                                   right: VAL macro-F1 against step for each optimiser's locked best setting (seed 42 run).
 """
@@ -21,7 +21,8 @@ def plot_lr_sweep(runs: dict, cfg: dict, state_dir: str, path: str) -> str:
     import matplotlib.pyplot as plt
 
     fig, (a, b) = plt.subplots(1, 2, figsize=(11, 4))
-    floor = 0.0
+    swept = [runs.get(f"{cfg['study']['run_id_prefix']}_{o}_lr{i + 1}") for o, c in cfg["optimisers"].items() for i in range(len(c["lrs"]))]
+    floor = min([r["selected_val_acc"] for r in swept if r and r["status"] == "completed"], default=0.0) - 3
     for opt, ocfg in cfg["optimisers"].items():
         xs, ys, bad = [], [], []
         for i, lr in enumerate(ocfg["lrs"]):
@@ -29,7 +30,7 @@ def plot_lr_sweep(runs: dict, cfg: dict, state_dir: str, path: str) -> str:
             if not r:
                 continue
             if r["status"] == "completed":
-                xs.append(lr); ys.append(r["best_val_macro_f1"])
+                xs.append(lr); ys.append(r["selected_val_acc"])
             else:
                 bad.append(lr)
         a.plot(xs, ys, "-o", color=COLORS[opt], label=ocfg["label"], ms=4)
@@ -39,8 +40,8 @@ def plot_lr_sweep(runs: dict, cfg: dict, state_dir: str, path: str) -> str:
             r = runs[bs["run_id"]]
             b.plot([h["step"] for h in r["val_history"]], [h["val_macro_f1"] for h in r["val_history"]],
                    color=COLORS[opt], label=f"{ocfg['label']} ({bs['run_id'].split('_', 3)[-1]})")
-    a.set_xscale("log"); a.set_ylim(bottom=-0.02)
-    a.set_xlabel("learning rate (log scale)"); a.set_ylabel("VAL macro-F1 (selected checkpoint)")
+    a.set_xscale("log"); a.set_ylim(bottom=floor - 1)
+    a.set_xlabel("learning rate (log scale)"); a.set_ylabel("VAL accuracy, % (selected checkpoint)")
     a.set_title("Stage 1: learning-rate sweep (x = diverged)"); a.legend(fontsize=8)
     b.set_xlabel("step"); b.set_ylabel("VAL macro-F1"); b.set_title("Best setting of each optimiser (seed 42)"); b.legend(fontsize=8)
     fig.tight_layout()
