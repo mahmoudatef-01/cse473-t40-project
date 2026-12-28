@@ -99,6 +99,8 @@ def register_m2_checkpoints(csv_path: str, ckpt_m2: str, runs_dir: str, member: 
             print(f"WARNING: {run_id}/best.pt is empty - not registered; train this run again")
             continue
         rec = json.load(open(jpath, encoding="utf-8"))
+        if rec.get("status") == "abandoned":                     # a damaged file kept as evidence, not a model of a table
+            continue
         upsert_checkpoint_row(csv_path, {
             "checkpoint_filename": f"{run_id}/best.pt",
             "model_name": f"{rec.get('config', {}).get('model', {}).get('name', 'model')} ({run_id})",

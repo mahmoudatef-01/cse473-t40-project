@@ -343,7 +343,7 @@ def _train(run_id, cfg, data, vae_ckpt, rec, run_dir, last_path, best_path, fid_
                failure_notes="; ".join(notes + failure_signs(history)),
                params=sum(p.numel() for p in vae.parameters()),
                params_discriminator=sum(p.numel() for p in disc.parameters()))
-    torch.load(best_path, map_location="cpu", weights_only=False)  # a full Drive leaves an empty file: fail here, not later
+    torch.load(best_path, map_location="cpu", weights_only=False)  # it must at least be readable; the notebook checks Drive's own copy after a remount
     rec.save()
     if os.path.exists(last_path):
         os.remove(last_path)
