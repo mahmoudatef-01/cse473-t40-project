@@ -64,3 +64,17 @@
 - **Prediction:**
   - At 10% labels, ratios 0.25-0.5 give a small gain for the fine-tuned encoder that may not exceed the seed spread.
   - At 100% labels, there is no gain, or a loss at ratio 1, because the generated images are blurrier than real ones and the classifier learns from that mismatch.
+
+### 6b. Generated images as training data - addendum for the Milestone 2 slides
+
+- **Author:** Mohamed Samy (2001119). Drafted with Claude Code from the team's Step 1-3 results.
+- **Written:** 2026-12-28, before any VAE-GAN run and before any Step 5 run. Section 6 stays as committed; it describes other ratios. The slides ask for ratio 0 against ratio 1 at 10 % of the labels, with ResNet18-64 only.
+- **Prediction:**
+  - Ratio 1 does not help. Its mean VAL macro-F1 is equal to ratio 0 within the seed spread, or up to 0.03 lower. A real gain would surprise us.
+  - Ratio 0 reaches a VAL macro-F1 of about 0.55 to 0.65. The small supervised baseline reached 0.55 with the same 1,170 images.
+  - The VAE-GAN has the lower FID, so it is the generator.
+- **Why:**
+  - The images of the Milestone 1 decoder are blurry and show no recognisable object. A discriminator can sharpen textures, but one Gaussian per class still describes only the average look of a class.
+  - The class Gaussians are fitted on 117 codes per class with a diagonal covariance, so they lose the relations between the latent dimensions. Some generated images will not look like their label, which is label noise.
+  - The generator learned from the same photos, so its images add little new information. Random crops and flips already give cheap variety.
+- **What would prove this wrong:** a VAL macro-F1 at ratio 1 that is higher than at ratio 0 by more than the larger standard deviation. That is most plausible if the classifier recognises most generated images as their intended class.
