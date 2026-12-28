@@ -1,0 +1,211 @@
+% Milestone 2 report. Tables and marked numbers come from m2_generated.tex:
+%   python -m src.build_tables && python -m src.git_contrib && python -m src.report_tables
+% Every \pending box must be gone before submission.
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{graphicx,booktabs,amsmath,amssymb,float,xcolor,enumitem}
+\usepackage[colorlinks=true,allcolors=blue!45!black]{hyperref}
+\graphicspath{{../results/figures/}{../results/}}
+\setlist{nosep}
+\newcommand{\pending}[1]{\par\noindent\fcolorbox{red!70!black}{red!8}{\parbox{0.96\linewidth}{\textbf{Pending:} #1}}\par}
+\newcommand{\fig}[3][\textwidth]{\begin{figure}[H]\centering\IfFileExists{../results/figures/#2}{\includegraphics[width=#1]{#2}}{\pending{figure \detokenize{#2}}}\caption{#3}\end{figure}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\input{m2_generated.tex}
+
+\begin{document}
+\begin{titlepage}\centering
+\vspace*{2cm}
+{\Large Ain Shams University}\\[4pt]{\large Faculty of Engineering}\\[4pt]Mechatronics Engineering Department\\[1.5cm]
+{\large CSE473: Computational Intelligence, Fall 2026}\\[0.6cm]
+{\LARGE\textbf{Milestone 2 Report}}\\[0.4cm]
+{\Large Classifiers, Optimisers, Generation and VAE-GAN}\\[0.4cm]{\large Team T40}\\[1.5cm]
+\begin{tabular}{@{}lll@{}}\toprule
+\textbf{Name} & \textbf{Student ID} & \textbf{GitHub} \\ \midrule
+Mahmoud Atef Mohamed Mahmoud & 2001313 & mahmoudatef-01 \\
+Mohamed Samy & & Mohamed5amy \\ \bottomrule
+\end{tabular}\\[0.8cm]
+\pending{Add every team member with full name, ID and GitHub username. The brief asks for five members.}
+\vfill
+Repository: \url{https://github.com/mahmoudatef-01/cse473-t40-project}\quad Tag: \texttt{m2-final}
+\end{titlepage}
+
+\section{Summary}
+We trained three image classifiers from random initialisation on 11,700 images of ten ImageNet classes at $64\times64$. The residual network was best on validation data, with a macro-F1 of $0.876\pm0.005$ over three seeds. The efficient network reached 0.858 and the vision transformer 0.724.
+
+We then trained the residual network with five optimisers in 45 runs. All five ended within 0.01 macro-F1 of each other. AdamW was highest at 0.881. The learning rate mattered far more than the optimiser: a poor rate cost up to 16 points of validation accuracy.
+
+New images from the Milestone 1 decoder are blurry. Their FID is about 224, and sampling from a Gaussian fitted to the codes is no better than sampling from $\mathcal N(0,I)$.
+\pending{Add the main numbers of Steps 4 and 5: FID of VAE and VAE-GAN, and macro-F1 at ratio 0 and 1.}
+
+\section{Data and splits}
+The dataset is the one of Milestone 1: ten ILSVRC-2012 classes from the Kaggle copy, converted to RGB, cropped to the central square and resized to $64\times64$ with bicubic interpolation.
+\begin{center}\begin{tabular}{@{}lrl@{}}\toprule
+Split & Images & Used for \\ \midrule
+TRAIN & 11,700 (1,170 per class) & fitting models, Gaussians and normalisation; reference images of FID \\
+TRAIN 10\,\% & 1,170 (117 per class) & the only labels available in Step 5 \\
+VAL & 1,300 (130 per class) & every choice: settings, early stopping, best model \\
+TEST & 500 (50 per class) & final scores only \\ \bottomrule
+\end{tabular}\end{center}
+The index files in \code{configs/splits/} were written once by \code{src/build_dataset.py} with seed 42 and did not change.
+
+\section{Methods}
+\subsection{Three classifiers}
+All three take a $64\times64$ image, normalise it inside the network, and return ten class scores. All weights start from random values.
+\begin{itemize}
+\item \textbf{ResNet18-64} adds the input of every block to its output, so the gradient has a direct path to early layers. The first layer keeps the full resolution, because $64\times64$ images are small.
+\item \textbf{MobileNetV2-64} replaces standard convolutions with a depthwise and a pointwise one inside inverted residual blocks, which needs far fewer weights per layer.
+\item \textbf{ViT-Small-64} cuts the image into 64 patches of $8\times8$ pixels, adds a class token, and lets every token attend to every other one in six encoder blocks.
+\end{itemize}
+
+\subsection{Optimisers}
+The selected classifier was trained with SGD with Nesterov momentum, RMSprop, Adam, AdamW and NAdam. For each we tried five learning rates on a log scale, then two values of one key setting at the best rate, then two more seeds of the best setting. Settings not listed keep the PyTorch defaults. Weight decay was 0 except for AdamW.
+
+We wrote the AdamW update rule ourselves (\code{src/optim_adamw_scratch.py}) and used it for all AdamW runs in this study. For a parameter $p$ with gradient $g$ at step $t$:
+\begin{align*}
+p &\leftarrow p\,(1-\eta\lambda), & m &\leftarrow \beta_1 m+(1-\beta_1)g, & v &\leftarrow \beta_2 v+(1-\beta_2)g^2,\\
+p &\leftarrow p-\eta\,\frac{m/(1-\beta_1^t)}{\sqrt{v/(1-\beta_2^t)}+\epsilon}
+\end{align*}
+Over 300 steps on a small problem, the largest difference from \code{torch.optim.AdamW} in any weight was $1.4\times10^{-15}$, which is rounding error.
+
+\subsection{Generation}
+The decoder of \code{vae_run3_z128} turns a code of 128 numbers into an image. We encoded all TRAIN images to their latent means and fitted one full Gaussian to all codes and one Gaussian per class. With 1,170 codes per class for 128 dimensions, we used Ledoit--Wolf shrinkage for the class covariances. A code is sampled as $z=\mu+L\varepsilon$ with $\Sigma=LL^\top$.
+
+FID compares the mean and covariance of Inception features of generated and TRAIN images. It is biased upwards for small samples, because a covariance of 2,048 features estimated from few images is noisy and the noise adds to the distance. All models therefore use the same number of images. Classifier agreement is the share of class-conditional samples that the best classifier assigns to the requested class.
+
+\subsection{VAE-GAN}
+We kept the encoder and decoder of the Milestone 1 VAE with their trained weights and added a discriminator, trained from scratch: four $4\times4$ convolutions with stride 2 (64, 128, 256, 512 channels) and one output. The discriminator $D$ and the two autoencoder halves are updated in turn:
+\begin{align*}
+L_D &= \mathrm{BCE}(D(x),0.9)+\tfrac12\big[\mathrm{BCE}(D(\hat x),0)+\mathrm{BCE}(D(\tilde x),0)\big]\\
+L_{E,G} &= \lVert \hat x-x\rVert^2+\beta\,\mathrm{KL}+r(t)\,\big[\lambda_{adv}L_{adv}+\lambda_{fm}L_{fm}\big]
+\end{align*}
+Here $\hat x$ is a reconstruction and $\tilde x$ a decoded $\mathcal N(0,I)$ sample. $L_{adv}$ rewards the decoder when $D$ calls its images real. $L_{fm}$ is the $L_1$ distance between the features of $x$ and $\hat x$ inside $D$. The squared error is summed over the image and $\beta=1$, as in Milestone 1. No pretrained network appears in any loss.
+
+Four measures keep training stable: spectral normalisation in $D$, the real label 0.9, a learning rate four times higher for $D$, and the ramp $r(t)$, which grows from 0 to 1 over the first 10\,\% of the steps. We compare a run without any of them and without $L_{fm}$ with three stabilised runs at $\lambda_{adv}=10, 30, 100$ and $\lambda_{fm}=10\lambda_{adv}$.
+
+\subsection{Generated images as training data}
+The generator is the model with the lower FID. Class Gaussians are fitted on the codes of the 117 labelled images per class only, with a diagonal covariance. The classifier, its optimiser setting and the step budget stay fixed. Ratio 1 adds one generated image per real one.
+
+\section{Network architectures}
+\fig{fig_2_1_architectures.png}{The three classifiers. Sizes are height$\times$width$\times$channels. The numbers are read from the models by \code{src/plot_architectures.py}.}
+\begin{center}\begin{tabular}{@{}llrl@{}}\toprule
+Network & Input $\to$ output & Parameters & Training \\ \midrule
+ResNet18-64 & image $\to$ 10 & 2,797,610 & from scratch \\
+MobileNetV2-64 & image $\to$ 10 & 2,236,682 & from scratch \\
+ViT-Small-64 & image $\to$ 10 & 2,721,226 & from scratch \\
+VAE encoder and decoder & image $\to$ 128 $\to$ image & 2,958,659 & from scratch (M1), then fine-tuned in the VAE-GAN \\
+Discriminator & image $\to$ 1 & 2,764,737 & from scratch \\
+Pretrained ResNet-18 & $224\times224$ image $\to$ 10 & 11,181,642 & ImageNet weights, fine-tuned \\ \bottomrule
+\end{tabular}\end{center}
+
+\section{Protocol}
+Every image classifier follows the same rules:
+\begin{itemize}
+\item random crop with padding 4 and horizontal flip on TRAIN, nothing on VAL and TEST;
+\item batch size 128 and at most 5,460 optimiser steps, whatever the size of the training set;
+\item 5\,\% linear warm-up, then cosine decay of the learning rate;
+\item evaluation on VAL every 91 steps, early stopping after 15 evaluations without a better macro-F1;
+\item at most four trials per classifier, all reported in Table~\ref{tab:trials};
+\item seeds 42, 43 and 44; a difference counts only if it is larger than the larger standard deviation.
+\end{itemize}
+The Milestone 1 classifiers were trained again under these rules, because their first runs used no augmentation and a different budget. All runs used one NVIDIA T4 on Google Colab. The training time of every run is in \code{results/runs/}.
+
+\textbf{Two problems we found and how we handled them.}
+\begin{itemize}
+\item \emph{Input normalisation.} The stored TRAIN mean is 0.350 for all three channels. It was summed in 32-bit precision, which stops growing at $2^{24}$. All our classifiers use the same constants, so they are compared fairly, but the values are not the true channel means.
+\item \emph{A stale checkpoint.} The file of the best optimiser run scored 80.69\,\% on VAL when it was loaded in a later session, while its record says 88.54\,\%. The run had exactly 80.69\,\% at step 1,638, so Google Drive had most likely kept a snapshot from the middle of training. \code{src/check_checkpoints.py} now compares every file with its record. Damaged runs are trained again with the same settings and seed, and their old records are kept.
+\end{itemize}
+
+\section{Results}
+\subsection{Step 1: three classifiers}
+\textbf{Prediction.} ResNet first (0.75 to 0.80), then MobileNet (about 0.70), then ViT (0.55 to 0.65), and all three above the Milestone 1 models. The repeated Milestone 1 models would gain 3 to 6 points and finish within one point of each other.
+\begin{table}[H]\centering\caption{Classifiers at 100\,\% of the labels, mean $\pm$ standard deviation. The pretrained reference saw the VAL images during its pretraining, so it is compared on TEST only.}\TableClassifiers\end{table}
+\textbf{Interpretation.} The order was right, but every score was higher than predicted. The claim about the Milestone 1 models was wrong in one case: the ViT (0.724) did not beat the supervised baseline (0.774) or the fine-tuned encoder (0.726). A transformer has to learn from data that neighbouring pixels belong together, and 11,700 images are few for that. The repeated Milestone 1 models gained 11 and 13 points, not 3 to 6, which shows how much augmentation and longer training helped. The baseline finished 5 points above the fine-tuned encoder, so pretraining as a VAE did not help at 100\,\% of the labels.
+
+On TEST the order of the first two changes: MobileNet scores 85.7\,\% and ResNet 83.1\,\%, a difference larger than the spread. ResNet stays the selected model, because the choice is made on VAL and TEST must not influence it.
+\begin{table}[H]\centering\caption{All trials (seed 42).}\label{tab:trials}\TableTrials\end{table}
+\textbf{Interpretation.} The learning rate had the largest effect: MobileNet gained 5 points when it rose from 0.001 to 0.003. The best rate of ResNet and MobileNet is the highest one tried, so a higher rate might do better still; the optimiser study covers this for ResNet.
+\fig{fig_2_1_classifier_curves.png}{Training loss and VAL macro-F1 of the three classifiers: mean and range over three seeds.}
+\textbf{Interpretation.} The training loss of both convolutional networks goes almost to zero while VAL still improves slowly. The ViT still has a loss of about 0.4 at the end and could gain from longer training. Over the three ResNet seeds, the most confused pair on TEST is basset and beagle: 59 of 300 images are given the other label. Both are hounds with similar coats, and at $64\times64$ the length of the ears and legs is hard to see.
+
+\subsection{Step 2: five optimisers}
+\textbf{Prediction} (written after Step 1, before any run). All best settings within 0.03 of 0.876; Adam and AdamW equal within the spread; SGD most sensitive to the learning rate; RMSprop worst or second worst and failing at rate 0.01; the winner from the Adam family, but without a real lead.
+\begin{table}[H]\centering\caption{Best setting of each optimiser, three seeds. ``Steps to 90\,\%'' is the first evaluation that reaches 90\,\% of the optimiser's own best VAL accuracy.}\TableOptimisers\end{table}
+\WinnerTestNote
+\textbf{Interpretation.} The first statement held: the five best settings lie within 0.01 of each other. Most details did not.
+\begin{itemize}
+\item AdamW leads Adam by 0.006, more than the spread of 0.004, so by our rule the lead is real. It is small, and three seeds are few.
+\item RMSprop, not SGD, was the most sensitive: 16 points between its best and worst rate, against 12 for SGD. Part of this comes from the rates we chose, since the lowest rate of RMSprop was very low.
+\item RMSprop did not fail at 0.01 and finished in the middle. No run diverged.
+\item The fastest optimiser was not the best one. NAdam needed 1,092 steps to reach 90\,\% of its best accuracy and AdamW 1,668.
+\item A weight decay of 0.1 instead of 0.01 gave AdamW 0.011 more macro-F1. The training loss of this model is almost zero, so stronger regularisation has something to correct.
+\end{itemize}
+\fig{fig_2_2_optimiser_lr_sweep.png}{Left: VAL accuracy against the learning rate. Right: VAL macro-F1 during training for the best setting of each optimiser.}
+\textbf{Interpretation.} The adaptive optimisers share a wide range of good rates from about 0.001 to 0.03. SGD needs rates about a hundred times higher. A rate that is too low costs much more than one that is too high within our range, because the step budget is fixed.
+\fig[0.8\textwidth]{fig_2_2_adamw_verification.png}{Our AdamW against the library version on a small problem.}
+\textbf{Interpretation.} Both follow the same path, up to rounding error.
+
+\subsection{Step 3: new images from the decoder}
+\textbf{Prediction.} Samples of the fitted Gaussian would score better than $\mathcal N(0,I)$ samples, with 30 to 60\,\% classifier agreement.
+\fig{fig_2_3_vae_prior_vs_fitted.png}{Milestone 1 decoder: 64 samples from $\mathcal N(0,I)$ and 64 from the fitted Gaussian.}
+\textbf{Interpretation.} The prediction was wrong. With 10,000 images each, FID is 223.4 for $\mathcal N(0,I)$ and 224.8 for the fitted Gaussian. In a plain autoencoder the codes can lie anywhere, and $\mathcal N(0,I)$ would miss them. In a VAE the KL term pulls the codes towards $\mathcal N(0,I)$, so both distributions already cover a similar region. The limit is the decoder: it was trained with a squared error, which rewards the average of all plausible images, and an average is blurry.
+\fig[0.72\textwidth]{fig_2_3_vae_class_grid.png}{Milestone 1 decoder: samples of every class. The percentages were measured with the stale classifier file and will be replaced by those of Table 2.3.}
+\textbf{Interpretation.} Colours and rough layouts fit the class, for example blue sky behind the triumphal arch and red shapes for the hip, but no object is recognisable. One Gaussian per class keeps the average look of a class and loses the shape.
+\fig[0.85\textwidth]{fig_2_3_vae_copy_check.png}{Generated images and their nearest TRAIN image.}
+\textbf{Interpretation.} None of the 1,000 checked samples is a copy. Their smallest distance to a TRAIN image is 10.5. Among 1,000 TRAIN images, the smallest distance to another TRAIN image is 9.5. The median is lower for generated images (17.7 against 21.9) because blurry images are close to everything.
+
+\subsection{Step 4: VAE against VAE-GAN}
+\textbf{Prediction.} The VAE-GAN gets a clearly lower FID and a slightly higher reconstruction error.
+\begin{table}[H]\centering\caption{Generation with 5,000 images per model. FID against all TRAIN images; Inception features from torch-fidelity 0.3.0.}\TableGeneration\end{table}
+\fig{fig_2_4_vaegan_curves.png}{All VAE-GAN runs, including the run without stabilisers.}
+\fig{fig_2_4_reconstructions.png}{The same VAL images rebuilt by both models.}
+\fig[0.85\textwidth]{fig_2_4_class_samples.png}{Samples of every class from both models.}
+\fig{fig_2_4_vaegan_prior_vs_fitted.png}{VAE-GAN: samples from $\mathcal N(0,I)$ and from the fitted Gaussian.}
+\fig[0.85\textwidth]{fig_2_4_vaegan_copy_check.png}{VAE-GAN: copy check.}
+\pending{Interpretation of the table and every figure, the chosen run and why, and each failure with its run id.}
+
+\subsection{Step 5: do generated images help?}
+\pending{The team's prediction for ratio 0 against ratio 1, copied from \code{results/predictions.md}.}
+\begin{table}[H]\centering\caption{ResNet18-64 at 10\,\% of the labels with and without generated images, three seeds.}\TableSynthetic\end{table}
+\fig[0.75\textwidth]{fig_2_5_synthetic_ratio.png}{Macro-F1 at ratio 0 and 1. Every dot is one seed.}
+\pending{Interpretation: do the images help, harm or change nothing, and why.}
+
+\section{Discussion}
+\textbf{What worked.} A common protocol made the comparisons clear. It also changed a conclusion of Milestone 1: with augmentation and enough steps, the supervised baseline is better than the fine-tuned VAE encoder. At 10\,\% of the labels the baseline is also ahead on VAL ($0.550\pm0.013$ against $0.511\pm0.004$), while on TEST the two are equal within the spread ($0.538\pm0.025$ and $0.531\pm0.012$).
+
+\textbf{What did not.} The ViT was the weakest model despite a similar number of parameters. Images from the VAE decoder are too blurry to show an object.
+
+\textbf{Quality and cost.} ResNet and MobileNet need 7 to 8 minutes of training. The ViT needs 3 minutes and classifies an image almost three times faster, but loses 15 points of macro-F1. The pretrained reference reaches 93.8\,\% on TEST, 11 points above our best model, with four times the parameters and more than a million additional training images behind it.
+
+\textbf{Limitations.} TEST has 500 images, so one standard error at 83\,\% accuracy is about 1.7 points. The best setting of each optimiser was chosen with one seed. ResNet was selected under AdamW, which may favour AdamW in Step 2. The channel means are not exact.
+\pending{Add what Steps 4 and 5 showed.}
+
+\section{Contribution report}
+\begin{table}[H]\centering\caption{Generated from the git history with \code{python -m src.git_contrib}.}\TableContribution\end{table}
+\fig[0.75\textwidth]{fig_contribution_weekly.png}{Commits per member and week.}
+\pending{A short statement by each member about their own work.}
+
+\section{AI-tool disclosure}
+Claude Code (Anthropic) was used in Milestone 2. In the commits of the branch \code{m2-vaegan-training} it wrote most of the code: VAE-GAN training, model comparison, the generated-image study, the checkpoint check, the contribution script, their tests, and notebook 08. It also found the two problems described in the Protocol section and drafted this report from the recorded results.
+\pending{Every member checks this statement and adds the tools they used themselves, also for writing the predictions, including for Milestone 1 and Steps 1 to 3.}
+
+\begin{thebibliography}{99}\small
+\bibitem{vae} D.~P. Kingma, M. Welling. Auto-Encoding Variational Bayes. ICLR 2014.
+\bibitem{vaegan} A.~B.~L. Larsen et al. Autoencoding beyond pixels using a learned similarity metric. ICML 2016.
+\bibitem{gan} I. Goodfellow et al. Generative Adversarial Nets. NeurIPS 2014.
+\bibitem{dcgan} A. Radford, L. Metz, S. Chintala. Unsupervised Representation Learning with Deep Convolutional Generative Adversarial Networks. ICLR 2016.
+\bibitem{sn} T. Miyato et al. Spectral Normalization for Generative Adversarial Networks. ICLR 2018.
+\bibitem{ttur} M. Heusel et al. GANs Trained by a Two Time-Scale Update Rule Converge to a Local Nash Equilibrium. NeurIPS 2017. (Also the source of FID.)
+\bibitem{smooth} T. Salimans et al. Improved Techniques for Training GANs. NeurIPS 2016.
+\bibitem{resnet} K. He et al. Deep Residual Learning for Image Recognition. CVPR 2016.
+\bibitem{mobilenet} M. Sandler et al. MobileNetV2: Inverted Residuals and Linear Bottlenecks. CVPR 2018.
+\bibitem{vit} A. Dosovitskiy et al. An Image is Worth 16x16 Words. ICLR 2021.
+\bibitem{adam} D.~P. Kingma, J. Ba. Adam: A Method for Stochastic Optimization. ICLR 2015.
+\bibitem{adamw} I. Loshchilov, F. Hutter. Decoupled Weight Decay Regularization. ICLR 2019.
+\bibitem{nadam} T. Dozat. Incorporating Nesterov Momentum into Adam. ICLR Workshop 2016.
+\bibitem{lw} O. Ledoit, M. Wolf. A well-conditioned estimator for large-dimensional covariance matrices. J. Multivariate Analysis, 2004.
+\bibitem{fidelity} A. Obukhov et al. torch-fidelity 0.3.0, 2020.
+\bibitem{imagenet} O. Russakovsky et al. ImageNet Large Scale Visual Recognition Challenge. IJCV 2015.
+\end{thebibliography}
+\end{document}
