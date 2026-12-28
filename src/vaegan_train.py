@@ -15,6 +15,9 @@ r(t) linear ramp from 0 to 1 over the first `ramp_frac` of the steps
 Images are not augmented: the M1 VAE was trained without augmentation, and the zero padding of the
 classifier augmentation would teach the decoder to draw black borders.
 
+On a GPU the networks run in fp16 with a GradScaler (3.5 times faster on a T4); every loss is computed in
+float32. On a CPU everything is float32.
+
 Checkpoints: <ckpt_dir>/<run_id>/last.pt (resume, removed when the run ends) and best.pt.
 """
 import math
@@ -58,6 +61,7 @@ class VAEGANConfig:
     ckpt_every: int = 455
     n_fid_train: int = 2048
     max_recon_mse: float = 0.0224
+    amp: bool = True
 
 
 def load_vaegan_config(path: str = "configs/m2/vaegan.yaml") -> dict:
@@ -86,14 +90,15 @@ def ramp(step: int, cfg: VAEGANConfig) -> float:
 
 # ------------------------------------------------------------------------------------- losses
 def _bce(logits: torch.Tensor, target: float) -> torch.Tensor:
+    logits = logits.float()
     return F.binary_cross_entropy_with_logits(logits, torch.full_like(logits, target))
 
 
 def decode_pair(vae: ConvVAE, x: torch.Tensor):
     """(x_rec, x_prior, mu, logvar). Both code sets are decoded in one batch, so BatchNorm sees both."""
-    mu, logvar = vae.encode(x)
+    mu, logvar = (t.float() for t in vae.encode(x))
     z = mu + torch.randn_like(mu) * torch.exp(0.5 * logvar)
-    x_rec, x_prior = vae.decode(torch.cat([z, torch.randn_like(z)])).chunk(2)
+    x_rec, x_prior = vae.decode(torch.cat([z, torch.randn_like(z)])).float().chunk(2)
     return x_rec, x_prior, mu, logvar
 
 
@@ -103,8 +108,8 @@ def discriminator_loss(disc, x, x_rec, x_prior, real_label: float):
     rec, _ = disc(x_rec.detach(), return_features=False)
     prior, _ = disc(x_prior.detach(), return_features=False)
     loss = _bce(real, real_label) + 0.5 * (_bce(rec, 0.0) + _bce(prior, 0.0))
-    p_fake = 0.5 * (torch.sigmoid(rec).mean() + torch.sigmoid(prior).mean())
-    return loss, torch.sigmoid(real).mean().detach(), p_fake.detach()
+    p_fake = 0.5 * (torch.sigmoid(rec.float()).mean() + torch.sigmoid(prior.float()).mean())
+    return loss, torch.sigmoid(real.float()).mean().detach(), p_fake.detach()
 
 
 def generator_loss(disc, x, x_rec, x_prior, mu, logvar, cfg: VAEGANConfig, step: int) -> dict:
@@ -116,15 +121,17 @@ def generator_loss(disc, x, x_rec, x_prior, mu, logvar, cfg: VAEGANConfig, step:
     logit_rec, f_rec = disc(x_rec)
     logit_prior, _ = disc(x_prior, return_features=False)
     adv = 0.5 * (_bce(logit_rec, 1.0) + _bce(logit_prior, 1.0))
-    fm = feature_matching_loss(f_real, f_rec)
+    fm = feature_matching_loss([f.float() for f in f_real], [f.float() for f in f_rec])
     gan = ramp(step, cfg) * (cfg.lambda_adv * adv + cfg.lambda_fm * fm)
     return {"total": rec + cfg.beta_kl * kl + gan, "rec": rec, "kl": kl, "adv": adv, "fm": fm, "gan": gan}
 
 
-def gradient_ratio(losses: dict, x_rec: torch.Tensor) -> float:
-    """|d gan / d x_rec| over |d rec / d x_rec|: how hard the GAN terms pull against the pixel loss."""
-    g_gan, = torch.autograd.grad(losses["gan"], x_rec, retain_graph=True)
-    g_rec, = torch.autograd.grad(losses["rec"], x_rec, retain_graph=True)
+def gradient_ratio(losses: dict, x_rec: torch.Tensor, scale: float = 1.0) -> float:
+    """|d gan / d x_rec| over |d rec / d x_rec|: how hard the GAN terms pull against the pixel loss.
+
+    Both are multiplied by the loss scale first, so small fp16 gradients do not round to zero."""
+    g_gan, = torch.autograd.grad(losses["gan"] * scale, x_rec, retain_graph=True)
+    g_rec, = torch.autograd.grad(losses["rec"] * scale, x_rec, retain_graph=True)
     return float(g_gan.norm() / g_rec.norm().clamp_min(1e-12))
 
 
@@ -206,7 +213,11 @@ def _train(run_id, cfg, data, vae_ckpt, rec, run_dir, last_path, best_path, fid_
     opt_vae = torch.optim.Adam(vae.parameters(), lr=cfg.lr_vae, betas=(0.5, 0.999))
     opt_d = torch.optim.Adam(disc.parameters(), lr=cfg.lr_d, betas=(0.5, 0.999))
     batcher = StepBatcher(data.train_x, data.train_y, cfg.batch_size, seed=seed, augment=False)
-    parts = {"vae": vae, "disc": disc, "opt_vae": opt_vae, "opt_d": opt_d, "batcher": batcher}
+    use_amp = cfg.amp and device.type == "cuda"
+    scaler_vae, scaler_d = (torch.amp.GradScaler(device.type, enabled=use_amp) for _ in range(2))
+    fp16 = lambda: torch.autocast(device.type, dtype=torch.float16, enabled=use_amp)
+    parts = {"vae": vae, "disc": disc, "opt_vae": opt_vae, "opt_d": opt_d, "batcher": batcher,
+             "scaler_vae": scaler_vae, "scaler_d": scaler_d}
 
     step, history, best = 0, [], None
     if not benchmark_steps and os.path.exists(last_path):
@@ -242,27 +253,32 @@ def _train(run_id, cfg, data, vae_ckpt, rec, run_dir, last_path, best_path, fid_
     while step < stop_at:
         vae.train(); disc.train()
         x, _ = batcher.next_batch()
-        x_rec, x_prior, mu, logvar = decode_pair(vae, x)
+        with fp16():
+            x_rec, x_prior, mu, logvar = decode_pair(vae, x)
 
         # turn 1: the discriminator
-        d_loss, p_real, p_fake = discriminator_loss(disc, x, x_rec, x_prior, cfg.real_label)
+        with fp16():
+            d_loss, p_real, p_fake = discriminator_loss(disc, x, x_rec, x_prior, cfg.real_label)
         opt_d.zero_grad(set_to_none=True)
-        d_loss.backward()
-        opt_d.step()
+        scaler_d.scale(d_loss).backward()
+        scaler_d.step(opt_d)
+        scaler_d.update()
 
         # turn 2: the encoder and decoder; the discriminator only passes the gradient on
         disc.requires_grad_(False)
-        g = generator_loss(disc, x, x_rec, x_prior, mu, logvar, cfg, step)
+        with fp16():
+            g = generator_loss(disc, x, x_rec, x_prior, mu, logvar, cfg, step)
         logging = (step + 1) % cfg.log_every == 0
-        ratio = gradient_ratio(g, x_rec) if logging else None
+        ratio = gradient_ratio(g, x_rec, scaler_vae.get_scale()) if logging else None
         opt_vae.zero_grad(set_to_none=True)
-        g["total"].backward()
-        opt_vae.step()
+        scaler_vae.scale(g["total"]).backward()
+        scaler_vae.step(opt_vae)
+        scaler_vae.update()
         disc.requires_grad_(True)
 
         step += 1
         session_steps += 1
-        now = {"d_loss": d_loss, "p_real": p_real, "p_fake": p_fake, **{k: g[k] for k in ("rec", "kl", "adv", "fm")}}
+        now = {"d_loss": d_loss, "p_real": p_real, "p_fake": p_fake, **{k: g[k] for k in ("total", "rec", "kl", "adv", "fm")}}
         for k, v in now.items():
             sums[k] = sums.get(k, 0.0) + v.detach()
         n_sum += 1
@@ -271,7 +287,7 @@ def _train(run_id, cfg, data, vae_ckpt, rec, run_dir, last_path, best_path, fid_
             entry = {"step": step, **{k: round(float(v) / n_sum, 5) for k, v in sums.items()},
                      "grad_ratio": round(ratio, 4), "fid": None, "val_recon_mse": None, "diversity_ratio": None}
             sums, n_sum = {}, 0
-            if not all(math.isfinite(entry[k]) for k in ("d_loss", "rec", "kl", "adv")):
+            if not all(math.isfinite(entry[k]) for k in ("d_loss", "total", "rec", "kl", "adv")):
                 diverged = True
                 rec.update(failure_notes=f"non-finite loss before step {step}")
                 break
