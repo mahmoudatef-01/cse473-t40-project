@@ -1,0 +1,3 @@
+Model,Run_ID,N_Generated,FID_Fitted_Gaussian,FID_Class_Conditional,Classifier_Agreement_Pct,Val_Recon_MSE,Diversity_vs_TRAIN,Copy_Check_Min_L2,Copy_Check_Median_L2,Train_Time_Sec,Step5_Generator,Notes
+VAE (Milestone 1),vae_run3_z128,5000,226.507,226.21,16.36,0.01491,0.826,8.429,17.565,90.34,Yes,judge m2_opt_adamw_best_s44
+VAE-GAN,m2_vaegan_a100,5000,234.957,234.216,11.04,0.015845,0.83,11.67,17.926,661.796,,judge m2_opt_adamw_best_s44; training time excludes the M1 VAE it starts from and the FID points

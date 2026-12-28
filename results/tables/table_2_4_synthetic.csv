@@ -1,0 +1,3 @@
+Ratio,Run_IDs,N_Seeds,N_Real,N_Generated,Generator,Val_Acc_Mean,Val_Acc_Std,Val_MacroF1_Mean,Val_MacroF1_Std,Test_Acc_Mean,Test_Acc_Std,Test_MacroF1_Mean,Test_MacroF1_Std,Real_Diff_Val_vs_Ratio0,Real_Diff_Test_vs_Ratio0
+0,m2_syn_r0_s42|m2_syn_r0_s43|m2_syn_r0_s44,3,1170,0,,64.794867,0.545727,0.645607,0.004312,63.866667,1.361372,0.63515,0.013658,,
+1,m2_syn_r1_s42|m2_syn_r1_s43|m2_syn_r1_s44,3,1170,1170,vae,60.205133,0.617004,0.599924,0.006206,59.4,2.306513,0.592228,0.023597,yes,yes

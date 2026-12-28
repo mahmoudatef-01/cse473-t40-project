@@ -1,3 +1,3 @@
 Member,GitHub,Commits,Merges,Active_Days,Code_Added,Code_Removed,Notebook_Added,Notebook_Removed,Other_Added,Other_Removed,Main_Files
 Mahmoud Atef Mohamed,mahmoudatef-01,35,4,7,7527,38,2157,289,56702,101,src/vae_gen_eval.py; src/trainer.py; src/train_vae.py; src/train_classifier.py
-Mohamed Samy,Mohamed5amy,6,0,1,1603,40,288,184,103,84,src/vaegan_train.py; tests/test_generation_and_synthetic.py; src/plot_m2.py; tests/test_vaegan_train.py
+Mohamed Samy,Mohamed5amy,12,0,1,1774,46,288,184,419,116,src/vaegan_train.py; tests/test_generation_and_synthetic.py; src/plot_m2.py; src/report_tables.py

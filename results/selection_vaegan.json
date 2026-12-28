@@ -1,0 +1,30 @@
+{
+  "locked_utc": "2026-12-28T08:15:13.602717+00:00",
+  "commit_hash": "39f102d",
+  "run_id": "m2_vaegan_a100",
+  "scores": {
+    "m2_vaegan_naive": {
+      "fid_2048": 243.038,
+      "val_recon_mse": 0.017105,
+      "step": 9100
+    },
+    "m2_vaegan_a10": {
+      "fid_2048": 249.108,
+      "val_recon_mse": 0.015364,
+      "step": 1820
+    },
+    "m2_vaegan_a30": {
+      "fid_2048": 247.683,
+      "val_recon_mse": 0.015027,
+      "step": 3640
+    },
+    "m2_vaegan_a100": {
+      "fid_2048": 241.314,
+      "val_recon_mse": 0.015845,
+      "step": 4550
+    }
+  },
+  "max_recon_mse": 0.0224,
+  "meets_recon_limit": true,
+  "criterion": "lowest FID against TRAIN (2,048 images) among runs whose VAL reconstruction MSE is within the limit"
+}

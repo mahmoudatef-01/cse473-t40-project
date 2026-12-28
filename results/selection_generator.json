@@ -1,0 +1,11 @@
+{
+  "locked_utc": "2026-12-28T08:16:46.541702+00:00",
+  "commit_hash": "39f102d",
+  "generator": "vae",
+  "run_id": "vae_run3_z128",
+  "fid_fitted": {
+    "vae": 226.507,
+    "vaegan": 234.957
+  },
+  "criterion": "lower FID against TRAIN on samples of the fitted Gaussian"
+}
