@@ -1,5 +1,5 @@
 # Every name and email each member commits with. src/git_contrib.py maps commits to members by email.
-# Add the other members with their real commit emails before the report is built.
+# Team T40 has two members.
 Mahmoud Atef Mohamed:
   github: mahmoudatef-01
   emails:

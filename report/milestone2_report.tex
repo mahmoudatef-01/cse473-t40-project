@@ -24,9 +24,8 @@
 \begin{tabular}{@{}lll@{}}\toprule
 \textbf{Name} & \textbf{Student ID} & \textbf{GitHub} \\ \midrule
 Mahmoud Atef Mohamed Mahmoud & 2001313 & mahmoudatef-01 \\
-Mohamed Samy & & Mohamed5amy \\ \bottomrule
-\end{tabular}\\[0.8cm]
-\pending{Add every team member with full name, ID and GitHub username. The brief asks for five members.}
+Mohamed Samy & 2001119 & Mohamed5amy \\ \bottomrule
+\end{tabular}
 \vfill
 Repository: \url{https://github.com/mahmoudatef-01/cse473-t40-project}\quad Tag: \texttt{m2-final}
 \end{titlepage}
@@ -166,7 +165,7 @@ On TEST the order of the first two changes: MobileNet scores 85.7\,\% and ResNet
 \pending{Interpretation of the table and every figure, the chosen run and why, and each failure with its run id.}
 
 \subsection{Step 5: do generated images help?}
-\pending{The team's prediction for ratio 0 against ratio 1, copied from \code{results/predictions.md}.}
+\textbf{Prediction} (written before any VAE-GAN run). Ratio 1 does not help: its VAL macro-F1 equals that of ratio 0 within the spread, or is up to 0.03 lower. Ratio 0 reaches 0.55 to 0.65. The reasons given were that one Gaussian per class only describes the average look of a class, that some generated images will not match their label, and that a generator trained on the same photos adds little new information.
 \begin{table}[H]\centering\caption{ResNet18-64 at 10\,\% of the labels with and without generated images, three seeds.}\TableSynthetic\end{table}
 \fig[0.75\textwidth]{fig_2_5_synthetic_ratio.png}{Macro-F1 at ratio 0 and 1. Every dot is one seed.}
 \pending{Interpretation: do the images help, harm or change nothing, and why.}
@@ -184,11 +183,15 @@ On TEST the order of the first two changes: MobileNet scores 85.7\,\% and ResNet
 \section{Contribution report}
 \begin{table}[H]\centering\caption{Generated from the git history with \code{python -m src.git_contrib}.}\TableContribution\end{table}
 \fig[0.75\textwidth]{fig_contribution_weekly.png}{Commits per member and week.}
-\pending{A short statement by each member about their own work.}
+\begin{itemize}
+\item \textbf{Mahmoud Atef Mohamed} (from the git history): dataset builder, VAE and classifiers of Milestone 1; in Milestone 2 the common training protocol, the three classifiers, the optimiser study with AdamW from scratch, and generation with the VAE.
+\item \textbf{Mohamed Samy}: chose the slides as the reference for the scope, approved the design of Steps 4 and 5, and directed the work on the branch \code{m2-vaegan-training}, whose code was written with Claude Code (see the AI-tool disclosure).
+\end{itemize}
+\pending{Both members check their own statement.}
 
 \section{AI-tool disclosure}
-Claude Code (Anthropic) was used in Milestone 2. In the commits of the branch \code{m2-vaegan-training} it wrote most of the code: VAE-GAN training, model comparison, the generated-image study, the checkpoint check, the contribution script, their tests, and notebook 08. It also found the two problems described in the Protocol section and drafted this report from the recorded results.
-\pending{Every member checks this statement and adds the tools they used themselves, also for writing the predictions, including for Milestone 1 and Steps 1 to 3.}
+Claude Code (Anthropic) was used in Milestone 2. In the commits of the branch \code{m2-vaegan-training} it wrote most of the code: VAE-GAN training, model comparison, the generated-image study, the checkpoint check, the contribution script, their tests, and notebook 08. It drafted the prediction for Step 5, which Mohamed Samy requested and signed. It also found the two problems described in the Protocol section and drafted this report from the recorded results.
+\pending{Both members check this statement and add the tools they used themselves, also for writing the predictions, including for Milestone 1 and Steps 1 to 3.}
 
 \begin{thebibliography}{99}\small
 \bibitem{vae} D.~P. Kingma, M. Welling. Auto-Encoding Variational Bayes. ICLR 2014.
